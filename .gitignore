@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+.env*.local
+*.log
+data/*.tmp
+.DS_Store
+*.tsbuildinfo
+/public/images/places/

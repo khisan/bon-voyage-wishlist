@@ -1,0 +1,34 @@
+# Bon Voyage — Couple Travel Wishlist
+
+Web daftar tempat yang mau dikunjungi berdua: wishlist, rencana, dan riwayat kunjungan lengkap dengan peta.
+
+- **Desain:** Stitch project “Bon Voyage Travel Dashboard” (`1038008638127643843`), screen *Bon Voyage — Wishlist* (`node_3421390939669364828`) — sidebar, hero “My Wishlist”, kartu tempat, panel promo Mochi. Font Raleway + Rubik, warna primary `#FA9164`.
+- **Stack:** Next.js (App Router) + TypeScript + Tailwind CSS + Leaflet/OpenStreetMap.
+
+## Menjalankan
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # verifikasi produksi
+```
+
+## Data
+
+Fase 1 memakai store lokal `data/places.json` (lapisan di `src/lib/store.ts`) supaya bisa jalan tanpa kredensial cloud. Isi awal adalah 6 tempat contoh dari desain.
+
+### Import dari spreadsheet kamu
+
+Export spreadsheet Google Sheets sebagai **.xlsx** atau **File → Download → CSV**, lalu:
+
+```bash
+npm run import:sheet -- <path-file.xlsx|csv>
+```
+
+Header yang dipetakan persis seperti sheet kamu: `No, Nama Tempat, Maps Tempat, Pemilih Tempat, Progress, Catatan`. Kolom Review dan Link Dokumentasi di spreadsheet diabaikan. Nilai Progress yang dikenal: `Belum visit` → wishlist, `Rencana visit` → planned, `Sudah visit` → visited. Link Google Maps di-resolve otomatis untuk mengambil koordinat pin peta; yang gagal ter-parse akan dilaporkan dan bisa diisi manual lewat form **Ubah Tempat**.
+
+## Fase berikutnya (belum dikerjakan)
+
+- [ ] Migrasi store dari JSON lokal ke **Supabase/Postgres** + deploy Vercel
+- [ ] Login Google + allowlist dua email (CRUD hanya untuk berdua; publik hanya melihat)
+- [ ] AI chat scoped rekomendasi tempat (tool-only, grounding dari data, rate-limit harian + auto-block)
