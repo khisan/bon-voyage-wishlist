@@ -27,7 +27,7 @@ export default function PlaceCard({ place, onOpen }: Props) {
       </div>
 
       <div className="flex flex-1 items-center justify-between gap-3 px-5 pb-5 pt-4">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h3 className="font-display text-[19px] font-bold leading-snug">
             {place.nama}
           </h3>
@@ -46,14 +46,16 @@ export default function PlaceCard({ place, onOpen }: Props) {
           {place.rating != null && (
             <p className="mt-1.5 flex items-center gap-2 text-sm">
               <StarRatingDisplay value={place.rating} size={15} />
-              <span className="font-semibold">{place.rating.toFixed(1)}</span>
+              <span className="shrink-0 font-semibold">
+                {place.rating.toFixed(1)}
+              </span>
             </p>
           )}
         </div>
         <button
           type="button"
           onClick={() => onOpen(place)}
-          className="rounded-full border border-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-dark transition hover:bg-primary hover:text-white"
+          className="shrink-0 whitespace-nowrap rounded-full border border-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-dark transition hover:bg-primary hover:text-white"
         >
           View Details
         </button>

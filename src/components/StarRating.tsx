@@ -14,18 +14,34 @@ export function StarRatingDisplay({
 }) {
   const pct = Math.max(0, Math.min(100, (value / 5) * 100))
   const row = (filled: boolean) => (
-    <span className={`flex shrink-0 gap-0.5 ${filled ? "text-rating" : "text-[#D9DCE6]"}`}>
+    <span
+      className={`inline-flex shrink-0 gap-0.5 ${filled ? "text-rating" : "text-[#D9DCE6]"}`}
+    >
       {[0, 1, 2, 3, 4].map((i) => (
-        <svg key={i} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <svg
+          key={i}
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden
+        >
           <path d={STAR_PATH} />
         </svg>
       ))}
     </span>
   )
   return (
-    <span className="relative inline-flex" role="img" aria-label={`Rating ${value} dari 5`}>
+    <span
+      className="relative inline-flex"
+      role="img"
+      aria-label={`Rating ${value} dari 5`}
+    >
       {row(false)}
-      <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${pct}%` }}>
+      <span
+        className="absolute inset-y-0 left-0 overflow-hidden"
+        style={{ width: `${pct}%` }}
+      >
         {row(true)}
       </span>
     </span>
@@ -44,7 +60,12 @@ export function StarRatingInput({
 
   return (
     <div className="flex items-center gap-2.5">
-      <div className="flex gap-1" onMouseLeave={() => setHover(0)} role="radiogroup" aria-label="Rating 0 sampai 5">
+      <div
+        className="flex gap-1"
+        onMouseLeave={() => setHover(0)}
+        role="radiogroup"
+        aria-label="Rating 0 sampai 5"
+      >
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
