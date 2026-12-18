@@ -79,7 +79,7 @@ export default function HeaderBar() {
         />
       </div>
 
-      <button
+      {/* <button
         type="button"
         aria-label="Notifikasi"
         title="Notifikasi (segera)"
@@ -99,7 +99,7 @@ export default function HeaderBar() {
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
         <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-surface" />
-      </button>
+      </button> */}
 
       <button
         type="button"

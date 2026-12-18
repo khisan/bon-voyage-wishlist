@@ -99,7 +99,6 @@ export default function Board({ places }: { places: Place[] }) {
     router.replace(qs ? `/?${qs}` : "/", { scroll: false })
   }
 
-
   return (
     <div>
       {/* Toolbar: sort + tambah */}
@@ -119,7 +118,7 @@ export default function Board({ places }: { places: Place[] }) {
             <select
               value={sort}
               onChange={(e) => handleSort(e.target.value)}
-              className="cursor-pointer rounded-full border border-transparent bg-transparent py-2 font-medium text-on-surface outline-none transition hover:border-border focus:border-primary"
+              className="cursor-pointer rounded-full border border-transparent bg-transparent py-2 px-4 font-medium text-on-surface outline-none transition hover:border-border focus:border-black"
               aria-label="Urutkan"
             >
               <option value="recent">Recently added</option>
@@ -181,11 +180,7 @@ export default function Board({ places }: { places: Place[] }) {
         <div className="mt-6 flex flex-col gap-6 xl:flex-row xl:items-start">
           <div className="grid flex-1 grid-cols-1 items-start content-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {places.map((p) => (
-              <PlaceCard
-                key={p.id}
-                place={p}
-                onOpen={setDetail}
-              />
+              <PlaceCard key={p.id} place={p} onOpen={setDetail} />
             ))}
           </div>
           <div className="shrink-0 xl:w-[300px]">
