@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { createPlaceAction, updatePlaceAction } from "@/lib/actions"
+import { createPlaceAction, resolveMapsAction, updatePlaceAction } from "@/lib/actions"
 import { StarRatingInput } from "./StarRating"
 import { parseCoordsFromMapsUrl } from "@/lib/gmaps"
 import { PENGUSUL_OPTIONS, STATUS_LABEL, type Place } from "@/lib/types"
@@ -19,6 +19,47 @@ const labelCls = "mb-1.5 block text-[13px] font-medium text-on-surface-variant"
 export default function PlaceForm({ initial, onClose }: Props) {
   const router = useRouter()
   const [mapsUrl, setMapsUrl] = useState(initial?.mapsUrl ?? "")
+  const [latStr, setLatStr] = useState(initial?.lat != null ? String(initial.lat) : "")
+  const [lngStr, setLngStr] = useState(initial?.lng != null ? String(initial.lng) : "")
+  const [kota, setKota] = useState(initial?.kota ?? "")
+  const [negara, setNegara] = useState(initial?.negara ?? "")
+  const lastAttemptRef = useRef(initial?.mapsUrl ?? "")
+  const [resolving, setResolving] = useState(false)
+
+  // Auto-fill dari URL Maps yang ditempel: resolve link pendek + reverse geocode kota/negara.
+  // Guard memakai URL terakhir yang dicoba (bukan URL awal), supaya hapus lalu tempel
+  // URL yang sama tetap ter-resolve; saat field dikosongkan, guard direset.
+  useEffect(() => {
+    const url = mapsUrl.trim()
+    if (!url) {
+      lastAttemptRef.current = ""
+      return
+    }
+    if (url === lastAttemptRef.current) return
+    lastAttemptRef.current = url
+    const direct = parseCoordsFromMapsUrl(url)
+    if (direct) {
+      setLatStr(direct.lat.toFixed(6))
+      setLngStr(direct.lng.toFixed(6))
+    }
+    const t = setTimeout(async () => {
+      setResolving(true)
+      try {
+        const r = await resolveMapsAction(url)
+        if (r.lat != null && r.lng != null) {
+          setLatStr(r.lat.toFixed(6))
+          setLngStr(r.lng.toFixed(6))
+          if (r.kota) setKota(r.kota)
+          if (r.negara) setNegara(r.negara)
+        }
+      } catch {
+        // biarkan manual; keterangan di bawah field tetap menunjukkan statusnya
+      } finally {
+        setResolving(false)
+      }
+    }, 700)
+    return () => clearTimeout(t)
+  }, [mapsUrl])
   const [pengusul, setPengusul] = useState<string>(
     initial &&
       (PENGUSUL_OPTIONS as readonly string[]).includes(initial.pengusul)
@@ -27,7 +68,9 @@ export default function PlaceForm({ initial, onClose }: Props) {
   )
   const [rating, setRating] = useState<number>(initial?.rating ?? 0)
   const [saving, setSaving] = useState(false)
-  const coords = parseCoordsFromMapsUrl(mapsUrl)
+  const coords =
+    parseCoordsFromMapsUrl(mapsUrl) ??
+    (Number(latStr) && Number(lngStr) ? { lat: Number(latStr), lng: Number(lngStr) } : null)
 
   async function handleSubmit(fd: FormData) {
     setSaving(true)
@@ -100,9 +143,11 @@ export default function PlaceForm({ initial, onClose }: Props) {
               placeholder="https://www.google.com/maps/… atau goo.gl/…"
             />
             <p className="mt-1.5 text-xs text-on-surface-variant">
-              {coords
-                ? `Koordinat terdeteksi: ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)} — pin peta akan muncul otomatis.`
-                : "Belum terdeteksi koordinat dari link ini; isi Lat/Lng manual atau pin akan kosong."}
+              {resolving
+                ? "Mengambil koordinat, kota, dan negara dari link…"
+                : coords
+                  ? `Koordinat terdeteksi: ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)} — pin peta akan muncul otomatis.`
+                  : "Belum terdeteksi koordinat dari link ini; isi Lat/Lng manual atau pin akan kosong."}
             </p>
           </div>
 
@@ -115,7 +160,7 @@ export default function PlaceForm({ initial, onClose }: Props) {
               name="lat"
               type="number"
               step="any"
-              defaultValue={initial?.lat ?? ""}
+              value={latStr} onChange={(e) => setLatStr(e.target.value)}
               className={inputCls}
               placeholder="-8.4095"
             />
@@ -129,7 +174,7 @@ export default function PlaceForm({ initial, onClose }: Props) {
               name="lng"
               type="number"
               step="any"
-              defaultValue={initial?.lng ?? ""}
+              value={lngStr} onChange={(e) => setLngStr(e.target.value)}
               className={inputCls}
               placeholder="115.1889"
             />
@@ -142,7 +187,7 @@ export default function PlaceForm({ initial, onClose }: Props) {
             <input
               id="f-kota"
               name="kota"
-              defaultValue={initial?.kota ?? ""}
+              value={kota} onChange={(e) => setKota(e.target.value)}
               className={inputCls}
               placeholder="Bali"
             />
@@ -154,7 +199,7 @@ export default function PlaceForm({ initial, onClose }: Props) {
             <input
               id="f-negara"
               name="negara"
-              defaultValue={initial?.negara ?? ""}
+              value={negara} onChange={(e) => setNegara(e.target.value)}
               className={inputCls}
               placeholder="Indonesia"
             />
@@ -199,9 +244,13 @@ export default function PlaceForm({ initial, onClose }: Props) {
           </div>
 
           <div>
-            <label className={labelCls}>Review (bintang)</label>
+            <label className={labelCls}>Review</label>
             <StarRatingInput value={rating} onChange={setRating} />
-            <input type="hidden" name="rating" value={rating === 0 ? "" : rating} />
+            <input
+              type="hidden"
+              name="rating"
+              value={rating === 0 ? "" : rating}
+            />
           </div>
           <div className="sm:col-span-2">
             <label className={labelCls} htmlFor="f-catatan">
