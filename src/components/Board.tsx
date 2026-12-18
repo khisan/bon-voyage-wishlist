@@ -25,6 +25,12 @@ const STATUS_CHIPS: { value: string; label: string }[] = [
   { value: "visited", label: STATUS_LABEL.visited },
 ]
 
+const STATUS_DOT_CLASS: Record<string, string> = {
+  wishlist: "bg-[#C6CAD6]",
+  planned: "bg-[#FFB547]",
+  visited: "bg-[#478261]",
+}
+
 function PromoCard() {
   return (
     <aside className="overflow-hidden rounded-[24px] bg-gradient-to-b from-promo-bg to-primary-light/70 shadow-card">
@@ -137,6 +143,11 @@ export default function Board({ places }: { places: Place[] }) {
                 : "rounded-full px-3.5 py-1.5 text-on-surface-variant transition hover:bg-surface hover:text-on-surface"
             }
           >
+            {s.value && (
+              <span
+                className={`mr-1.5 inline-block h-2 w-2 rounded-full align-middle ${STATUS_DOT_CLASS[s.value]}`}
+              />
+            )}
             {s.label}
           </a>
         ))}

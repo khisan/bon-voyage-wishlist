@@ -23,6 +23,16 @@ export const STATUS_LABEL: Record<PlaceStatus, string> = {
   visited: "Sudah visit",
 }
 
+/**
+ * Warna pill status:
+ * visited (Sudah visit) hijau, planned (Rencana visit) kuning warning, wishlist (Belum visit) abu-abu.
+ */
+export const STATUS_PILL_CLASS: Record<PlaceStatus, string> = {
+  wishlist: "bg-[#E9EAF0] text-[#676C7E]",
+  planned: "bg-[#FFB547] text-[#25283A]",
+  visited: "bg-[#478261] text-white",
+}
+
 export const STATUS_FROM_SHEET: Record<string, PlaceStatus> = {
   "belum visit": "wishlist",
   belum: "wishlist",

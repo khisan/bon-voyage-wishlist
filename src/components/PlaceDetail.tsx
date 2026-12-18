@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { deletePlaceAction } from "@/lib/actions";
-import { STATUS_LABEL, type Place } from "@/lib/types"
+import { STATUS_LABEL, STATUS_PILL_CLASS, type Place } from "@/lib/types"
 import { StarRatingDisplay } from "./StarRating";
 
 interface Props {
@@ -52,7 +52,7 @@ export default function PlaceDetail({ place, onClose, onEdit }: Props) {
           >
             ×
           </button>
-          <span className="absolute bottom-4 left-4 rounded-full bg-black/50 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
+          <span className={`absolute bottom-4 left-4 rounded-full px-3 py-1 text-xs font-semibold shadow-sm ${STATUS_PILL_CLASS[place.status]}`}>
             {STATUS_LABEL[place.status]}
           </span>
         </div>

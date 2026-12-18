@@ -1,6 +1,6 @@
 "use client"
 
-import { STATUS_LABEL, type Place } from "@/lib/types"
+import { STATUS_LABEL, STATUS_PILL_CLASS, type Place } from "@/lib/types"
 import { StarRatingDisplay } from "./StarRating"
 
 interface Props {
@@ -21,7 +21,7 @@ export default function PlaceCard({ place, onOpen }: Props) {
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           loading="lazy"
         />
-        <span className="absolute bottom-3.5 left-3.5 rounded-full bg-primary-light/95 px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm">
+        <span className={`absolute bottom-3.5 left-3.5 rounded-full px-3 py-1 text-xs font-semibold shadow-sm ${STATUS_PILL_CLASS[place.status]}`}>
           {STATUS_LABEL[place.status]}
         </span>
       </div>
