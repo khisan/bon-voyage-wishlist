@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { promises as fs } from "fs";
+import path from "path";
 import { parseCoordsFromMapsUrl } from "./gmaps";
-import { createPlace, deletePlace, updatePlace, type PlaceInput } from "./store";
+import { createPlace, deletePlace, listPlaces, slugify, updatePlace, type PlaceInput } from "./store";
 import { PENGUSUL_OPTIONS, type PlaceStatus } from "./types";
 
 function str(fd: FormData, key: string): string {
@@ -33,6 +35,7 @@ function inputFromForm(fd: FormData): PlaceInput {
       : "wishlist") as PlaceStatus,
     rating: num(fd, "rating"),
     catatan: str(fd, "catatan"),
+    fotoUrl: str(fd, "fotoUrl") || undefined,
   };
 }
 
@@ -75,21 +78,109 @@ async function geocodeByText(text: string): Promise<{ lat: number; lng: number }
  * Parse koordinat langsung; kalau link pendek ikuti redirect-nya di server;
  * kalau URL-nya format search (?query=...) yang tidak me-redirect, geocode teksnya.
  */
-async function resolveCoordsFromUrl(url: string): Promise<{ lat: number; lng: number } | null> {
+async function resolveMapsLink(
+  url: string
+): Promise<{ coords: { lat: number; lng: number } | null; finalUrl: string }> {
   const direct = parseCoordsFromMapsUrl(url);
-  if (direct) return direct;
+  if (direct) return { coords: direct, finalUrl: url };
+  let finalUrl = url;
   try {
     const res = await fetch(url, {
       redirect: "follow",
       headers: { "User-Agent": "Mozilla/5.0 BonVoyage/0.1" },
     });
+    finalUrl = res.url;
     const redirected = parseCoordsFromMapsUrl(res.url);
-    if (redirected) return redirected;
+    if (redirected) return { coords: redirected, finalUrl };
   } catch {
     // lanjut ke fallback teks
   }
-  const text = queryTextFromMapsUrl(url);
-  return text ? geocodeByText(text) : null;
+  const text = queryTextFromMapsUrl(finalUrl) || queryTextFromMapsUrl(url);
+  const coords = text ? await geocodeByText(text) : null;
+  return { coords, finalUrl };
+}
+
+async function resolveCoordsFromUrl(url: string): Promise<{ lat: number; lng: number } | null> {
+  return (await resolveMapsLink(url)).coords;
+}
+
+/**
+ * Satu foto per tempat dari artikel Wikipedia hasil pencarian judul teratas.
+ * Hanya thumbnail raster dari hasil pertama - kalau tidak ada, kembalikan "" (UI pakai placeholder).
+ */
+async function fetchWikipediaPhoto(name: string): Promise<string> {
+  try {
+    const u = new URL("https://id.wikipedia.org/w/api.php");
+    u.searchParams.set("action", "query");
+    u.searchParams.set("format", "json");
+    u.searchParams.set("generator", "search");
+    u.searchParams.set("gsrsearch", name);
+    u.searchParams.set("gsrlimit", "3");
+    u.searchParams.set("prop", "pageimages");
+    u.searchParams.set("piprop", "thumbnail");
+    u.searchParams.set("pithumbsize", "900");
+    const res = await fetch(u, {
+      headers: { "User-Agent": "BonVoyage/0.1 (couple travel wishlist)" },
+    });
+    if (!res.ok) return "";
+    const j = (await res.json()) as {
+      query?: { pages?: Record<string, { index?: number; thumbnail?: { source?: string } }> };
+    };
+    const pages = Object.values(j.query?.pages ?? {}).sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
+    const src = pages[0]?.thumbnail?.source ?? "";
+    if (src && !/\.svg/i.test(src) && /\.(jpe?g|png|webp)(\?|$)/i.test(src)) return src.split("?")[0];
+    return "";
+  } catch {
+    return "";
+  }
+}
+
+/** Satu foto dari Wikimedia Commons berdasarkan kueri nama tempat (hasil pertama berupa raster). */
+async function fetchCommonsPhoto(query: string): Promise<string> {
+  try {
+    const u = new URL("https://commons.wikimedia.org/w/api.php");
+    u.searchParams.set("action", "query");
+    u.searchParams.set("format", "json");
+    u.searchParams.set("generator", "search");
+    u.searchParams.set("gsrsearch", `${query} filetype:bitmap`);
+    u.searchParams.set("gsrnamespace", "6");
+    u.searchParams.set("gsrlimit", "5");
+    u.searchParams.set("prop", "imageinfo");
+    u.searchParams.set("iiprop", "url|size");
+    u.searchParams.set("iiurlwidth", "900");
+    const res = await fetch(u, {
+      headers: { "User-Agent": "BonVoyage/0.1 (couple travel wishlist)" },
+    });
+    if (!res.ok) return "";
+    const j = (await res.json()) as {
+      query?: { pages?: Record<string, { index?: number; imageinfo?: Array<{ thumburl?: string }> }> };
+    };
+    const pages = Object.values(j.query?.pages ?? {}).sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
+    for (const page of pages) {
+      const src = page.imageinfo?.[0]?.thumburl ?? "";
+      if (src && !/\.svg/i.test(src) && /\.(jpe?g|png|webp)(\?|$)/i.test(src)) return src.split("?")[0];
+    }
+    return "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Rantai foto otomatis per tempat: Wikipedia (slug URL, lalu nama field),
+ * lalu Wikimedia Commons (slug, lalu nama). Return "" kalau semua kosong.
+ */
+async function fetchPlacePhoto(names: Array<string | undefined>): Promise<string> {
+  const unique = [...new Set(names.map((n) => (n ?? "").trim()).filter(Boolean))];
+  for (const name of unique) {
+    const wiki = await fetchWikipediaPhoto(name);
+    if (wiki) return wiki;
+  }
+  for (const name of unique) {
+    const commons = await fetchCommonsPhoto(name);
+    if (commons) return commons;
+  }
+  return "";
 }
 
 /** Reverse geocode (OpenStreetMap/Nominatim, gratis) -> kota + negara. Best effort. */
@@ -116,49 +207,103 @@ async function reverseGeocode(lat: number, lng: number): Promise<{ kota: string;
 }
 
 /** Dipanggil form saat URL Maps ditempel/diubah: resolve link + geocode. */
-export async function resolveMapsAction(url: string) {
+export async function resolveMapsAction(url: string, nama?: string) {
   const clean = (url ?? "").trim();
-  const empty = { lat: null as number | null, lng: null as number | null, kota: "", negara: "" };
+  const empty = {
+    lat: null as number | null,
+    lng: null as number | null,
+    kota: "",
+    negara: "",
+    fotoUrl: "",
+  };
   if (!clean) return empty;
-  const coords = await resolveCoordsFromUrl(clean);
-  if (!coords) return empty;
+  const link = await resolveMapsLink(clean);
+  const slugName = queryTextFromMapsUrl(link.finalUrl);
+  const [coords, fotoUrl] = await Promise.all([
+    Promise.resolve(link.coords),
+    fetchPlacePhoto([slugName, nama]),
+  ]);
+  if (!coords) return { ...empty, fotoUrl };
   const geo = await reverseGeocode(coords.lat, coords.lng);
-  return { lat: coords.lat, lng: coords.lng, kota: geo.kota, negara: geo.negara };
+  return { lat: coords.lat, lng: coords.lng, kota: geo.kota, negara: geo.negara, fotoUrl };
 }
 
 /** Isi koordinat/kota/negara yang kosong saat simpan (termasuk dari link pendek). */
-async function enrichInput(input: PlaceInput): Promise<PlaceInput> {
+async function enrichInput(input: PlaceInput, allowFotoFetch = true): Promise<PlaceInput> {
   let { lat, lng, kota, negara, mapsUrl } = input;
+  let slugName = queryTextFromMapsUrl(mapsUrl);
   if ((lat == null || lng == null) && mapsUrl) {
-    const c = await resolveCoordsFromUrl(mapsUrl);
-    if (c) {
-      lat = c.lat;
-      lng = c.lng;
+    const link = await resolveMapsLink(mapsUrl);
+    if (link.coords) {
+      lat = link.coords.lat;
+      lng = link.coords.lng;
     }
+    slugName = queryTextFromMapsUrl(link.finalUrl) || slugName;
   }
   if (lat != null && lng != null && (!kota || !negara)) {
     const geo = await reverseGeocode(lat, lng);
     if (!kota) kota = geo.kota;
     if (!negara) negara = geo.negara;
   }
-  return { ...input, lat, lng, kota, negara };
+  const fotoUrl = input.fotoUrl?.trim() ? input.fotoUrl : allowFotoFetch ? await fetchPlacePhoto([slugName, input.nama]) : "";
+  return { ...input, lat, lng, kota, negara, fotoUrl };
+}
+
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+
+async function saveUploadedPhoto(file: FormDataEntryValue | null, nama: string): Promise<string> {
+  if (!(file instanceof File) || file.size === 0) return "";
+  if (!file.type.startsWith("image/") || file.size > MAX_PHOTO_BYTES) return "";
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const filename = `${slugify(nama) || "tempat"}-${Date.now().toString(36)}.${ext}`;
+  const dir = path.join(process.cwd(), "public", "uploads");
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, filename), Buffer.from(await file.arrayBuffer()));
+  return `/uploads/${filename}`;
+}
+
+async function deleteLocalUpload(fotoUrl?: string): Promise<void> {
+  if (!fotoUrl?.startsWith("/uploads/")) return;
+  try {
+    await fs.unlink(path.join(process.cwd(), "public", fotoUrl));
+  } catch {
+    // sudah tidak ada, abaikan
+  }
 }
 
 export async function createPlaceAction(formData: FormData) {
-  const input = await enrichInput(inputFromForm(formData));
+  const base = inputFromForm(formData);
+  const uploaded = await saveUploadedPhoto(formData.get("foto"), base.nama);
+  const cleared = str(formData, "fotoDihapus") === "1";
+  const input = await enrichInput(
+    uploaded ? { ...base, fotoUrl: uploaded } : cleared ? { ...base, fotoUrl: "" } : base,
+    !cleared
+  );
   if (!input.nama) return;
   await createPlace(input);
   revalidatePath("/");
 }
 
 export async function updatePlaceAction(id: string, formData: FormData) {
-  const input = await enrichInput(inputFromForm(formData));
+  const base = inputFromForm(formData);
+  const uploaded = await saveUploadedPhoto(formData.get("foto"), base.nama);
+  const cleared = str(formData, "fotoDihapus") === "1";
+  const input = await enrichInput(
+    uploaded ? { ...base, fotoUrl: uploaded } : cleared ? { ...base, fotoUrl: "" } : base,
+    !cleared
+  );
   if (!input.nama) return;
+  const existing = (await listPlaces()).find((p) => p.id === id);
   await updatePlace(id, input);
+  if (existing && existing.fotoUrl && existing.fotoUrl !== input.fotoUrl) {
+    await deleteLocalUpload(existing.fotoUrl);
+  }
   revalidatePath("/");
 }
 
 export async function deletePlaceAction(id: string) {
+  const existing = (await listPlaces()).find((p) => p.id === id);
   await deletePlace(id);
+  if (existing?.fotoUrl) await deleteLocalUpload(existing.fotoUrl);
   revalidatePath("/");
 }

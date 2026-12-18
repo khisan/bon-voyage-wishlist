@@ -102,21 +102,23 @@
     "catatan": "",
     "id": "taman-hutan-raya-ir-h-djuanda-tahura-dago-mxrcezib",
     "urutan": 610,
-    "createdAt": "2026-12-17T09:14:28.547Z"
+    "createdAt": "2026-12-17T09:14:28.547Z",
+    "fotoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Jembatan_gantung_di_Taman_Hutan_Raya_Ir._H._Djuanda.jpg/960px-Jembatan_gantung_di_Taman_Hutan_Raya_Ir._H._Djuanda.jpg"
   },
   {
-    "nama": "trst",
-    "kota": "",
-    "negara": "",
-    "lat": null,
-    "lng": null,
-    "mapsUrl": "",
+    "nama": "Oleh-Oleh Bandung Sebelah Griya Kiaracondong",
+    "kota": "Kota Bandung",
+    "negara": "Indonesia",
+    "lat": -6.92551,
+    "lng": 107.625979,
+    "mapsUrl": "https://maps.app.goo.gl/EgvaW8Gh7ioQPfc56",
     "pengusul": "Khisan",
-    "status": "wishlist",
-    "rating": null,
+    "status": "visited",
+    "rating": 5,
     "catatan": "",
     "id": "trst-mxrcobqi",
     "urutan": 6110,
-    "createdAt": "2026-12-17T09:21:44.298Z"
+    "createdAt": "2026-12-17T09:21:44.298Z",
+    "fotoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Another_View_of_Jati_Luhur.jpg/960px-Another_View_of_Jati_Luhur.jpg"
   }
 ]

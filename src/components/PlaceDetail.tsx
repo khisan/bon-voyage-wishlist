@@ -45,7 +45,7 @@ export default function PlaceDetail({ place, onClose, onEdit }: Props) {
       >
         <div className="relative h-56">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`https://picsum.photos/seed/${place.id}/1200/600`} alt={place.nama} className="h-full w-full object-cover" />
+          <img src={place.fotoUrl || `https://picsum.photos/seed/${place.id}/1200/600`} alt={place.nama} className="h-full w-full object-cover" />
           <button
             type="button" onClick={onClose} aria-label="Tutup"
             className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-lg leading-none shadow transition hover:scale-105"

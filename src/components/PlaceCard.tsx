@@ -16,7 +16,7 @@ export default function PlaceCard({ place, onOpen }: Props) {
       <div className="relative aspect-[3/2] w-full shrink-0 overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={`https://picsum.photos/seed/${place.id}/900/600`}
+          src={place.fotoUrl || `https://picsum.photos/seed/${place.id}/900/600`}
           alt={place.nama}
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           loading="lazy"

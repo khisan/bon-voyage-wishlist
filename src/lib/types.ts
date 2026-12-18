@@ -12,6 +12,7 @@ export interface Place {
   pengusul: string
   status: PlaceStatus
   rating: number | null
+  fotoUrl?: string;
   catatan: string
   createdAt: string
 }

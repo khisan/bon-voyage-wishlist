@@ -7,3 +7,4 @@ data/*.tmp
 .DS_Store
 *.tsbuildinfo
 /public/images/places/
+/public/uploads/
