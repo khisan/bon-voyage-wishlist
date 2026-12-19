@@ -45,7 +45,11 @@ export default function AppChrome({
           <main className="px-5 pb-28 pt-2 lg:px-8 lg:pb-10">{children}</main>
         </div>
       </div>
-      <MobileNav isCouple={isCouple} authConfigured={authConfigured} />
+      <MobileNav
+        isCouple={isCouple}
+        authConfigured={authConfigured}
+        userEmail={userEmail}
+      />
       <ChatWidget canSave={isCouple} />
     </>
   );
