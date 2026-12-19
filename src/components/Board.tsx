@@ -77,10 +77,12 @@ export default function Board({
   places,
   mapPlaces = places,
   totalItems = places.length,
+  canEdit = true,
 }: {
   places: Place[]
   mapPlaces?: Place[]
   totalItems?: number
+  canEdit?: boolean
 }) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -113,7 +115,7 @@ export default function Board({
       {/* Toolbar: sort + tambah */}
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <div className="ml-auto flex items-center gap-2.5">
-          <button
+          {canEdit && (<button
             type="button"
             onClick={() => {
               setEditing(null)
@@ -122,7 +124,7 @@ export default function Board({
             className="rounded-full bg-on-surface px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
           >
             + Tambah Tempat
-          </button>
+          </button>)}
           <label className="flex items-center gap-1 text-sm text-on-surface-variant">
             <select
               value={sort}
@@ -174,7 +176,7 @@ export default function Board({
             Coba ubah filter, atau tambahkan wishlist baru — link Google
             Maps-nya boleh ditempel langsung.
           </p>
-          <button
+          {canEdit && (<button
             type="button"
             onClick={() => {
               setEditing(null)
@@ -183,7 +185,7 @@ export default function Board({
             className="mt-5 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
           >
             + Tambah Tempat
-          </button>
+          </button>)}
         </div>
       ) : (
         <div className="mt-6 flex flex-col gap-6 xl:flex-row xl:items-start">
@@ -215,7 +217,7 @@ export default function Board({
       </section>
 
       {detail && (
-        <PlaceDetail
+        <PlaceDetail canEdit={canEdit}
           place={places.find((p) => p.id === detail.id) ?? detail}
           onClose={() => setDetail(null)}
           onEdit={(p) => {

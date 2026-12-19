@@ -9,6 +9,8 @@
     "import:sheet": "node scripts/import-spreadsheet.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
     "chess.js": "^1.4.0",
     "leaflet": "^1.9.4",
     "next": "^15.3.4",

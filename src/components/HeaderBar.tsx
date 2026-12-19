@@ -3,7 +3,15 @@
 import { useEffect, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
-export default function HeaderBar({ coupleName = "Kita Berdua" }: { coupleName?: string }) {
+export default function HeaderBar({
+  coupleName = "Kita Berdua",
+  userEmail = null,
+  authConfigured = false,
+}: {
+  coupleName?: string
+  userEmail?: string | null
+  authConfigured?: boolean
+}) {
   const router = useRouter()
   const pathname = usePathname()
   const initial = (coupleName.trim()[0] ?? "K").toUpperCase()
@@ -65,27 +73,27 @@ export default function HeaderBar({ coupleName = "Kita Berdua" }: { coupleName?:
       </div>
 
       {pathname === "/" && (
-      <div className="relative mx-auto min-w-0 w-full max-w-xl flex-1 sm:flex-none sm:basis-[430px]">
-        <svg
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search destinations, hotels, or activities…"
-          className="w-full rounded-full border border-border bg-surface py-3 pl-11 pr-4 text-sm shadow-sm outline-none transition placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-2 focus:ring-primary/25"
-        />
-      </div>
+        <div className="relative mx-auto min-w-0 w-full max-w-xl flex-1 sm:flex-none sm:basis-[430px]">
+          <svg
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search destinations, hotels, or activities…"
+            className="w-full rounded-full border border-border bg-surface py-3 pl-11 pr-4 text-sm shadow-sm outline-none transition placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-2 focus:ring-primary/25"
+          />
+        </div>
       )}
 
       {/* <button
@@ -110,21 +118,64 @@ export default function HeaderBar({ coupleName = "Kita Berdua" }: { coupleName?:
         <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-surface" />
       </button> */}
 
-      <button
-        type="button"
-        className={`flex shrink-0 items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-3 shadow-sm transition hover:shadow-card ${pathname === "/" ? "" : "ml-auto"}`}
-      >
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-primary to-primary-dark font-display text-sm font-bold text-white">
-          {initial}
-        </span>
-        <span className="hidden text-left leading-tight sm:block">
-          <span className="block text-sm font-semibold">{coupleName}</span>
-          <span className="block text-[11px] text-on-surface-variant">
-            Couple account
+      {authConfigured && !userEmail ? (
+        <a
+          href="/login"
+          className={`flex shrink-0 items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-3 shadow-sm transition hover:shadow-card ${pathname === "/" ? "" : "ml-auto"}`}
+        >
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-primary to-primary-dark font-display text-sm font-bold text-white">
+            {initial}
           </span>
-        </span>
-        {/* <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg> */}
-      </button>
+          <span className="hidden text-left leading-tight sm:block">
+            <span className="block text-sm font-semibold">Login Google</span>
+            <span className="block text-[11px] text-on-surface-variant">
+              Khusus Khisan &amp; Alya
+            </span>
+          </span>
+        </a>
+      ) : (
+        <>
+          {userEmail && (
+            <form action="/auth/logout" method="post">
+              <button
+                type="submit"
+                title={`Keluar (${userEmail})`}
+                aria-label="Log out"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface shadow-sm transition hover:text-primary-dark"
+              >
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <path d="m16 17 5-5-5-5" />
+                  <path d="M21 12H9" />
+                </svg>
+              </button>
+            </form>
+          )}
+          <button
+            type="button"
+            className={`flex shrink-0 items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-3 shadow-sm transition hover:shadow-card ${pathname === "/" ? "" : "ml-auto"}`}
+          >
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-primary to-primary-dark font-display text-sm font-bold text-white">
+              {initial}
+            </span>
+            <span className="hidden text-left leading-tight sm:block">
+              <span className="block text-sm font-semibold">{coupleName}</span>
+              <span className="block text-[11px] text-on-surface-variant">
+                Couple account
+              </span>
+            </span>
+          </button>
+        </>
+      )}
     </header>
   )
 }

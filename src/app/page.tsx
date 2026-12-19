@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import { listPlaces } from "@/lib/store"
+import { isCoupleUser } from "@/lib/supabase/server"
 import type { PlaceStatus } from "@/lib/types"
 import Board from "@/components/Board"
 
@@ -46,6 +47,7 @@ export default async function HomePage({
   const sort = get1("sort") || "recent"
 
   const all = await listPlaces()
+  const canEdit = await isCoupleUser()
   let filtered = [...all]
   if (
     (["wishlist", "planned", "visited"] as PlaceStatus[]).includes(
@@ -204,7 +206,7 @@ export default async function HomePage({
           </div>
         }
       >
-        <Board places={paged} mapPlaces={filtered} totalItems={filtered.length} />
+        <Board places={paged} mapPlaces={filtered} totalItems={filtered.length} canEdit={canEdit} />
       </Suspense>
 
       {totalPages > 1 && (

@@ -59,7 +59,7 @@ function Spinner() {
   )
 }
 
-export default function ChatWidget() {
+export default function ChatWidget({ canSave = true }: { canSave?: boolean }) {
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState("")
   const [loading, setLoading] = useState(false)
@@ -216,7 +216,7 @@ export default function ChatWidget() {
                   ) : (
                     <span className="whitespace-pre-wrap">{m.content}</span>
                   )}
-                {m.role === "assistant" && m.suggestions && m.suggestions.length > 0 && (
+                {canSave && m.role === "assistant" && m.suggestions && m.suggestions.length > 0 && (
                   <div className="mt-2.5 space-y-1.5 border-t border-border/70 pt-2.5">
                     {m.suggestions.map((sug, j) => {
                       const key = `${i}-${j}`

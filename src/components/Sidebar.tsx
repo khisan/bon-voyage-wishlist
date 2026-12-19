@@ -95,7 +95,13 @@ const NAV = [
   },
 ]
 
-export default function Sidebar() {
+export default function Sidebar({
+  isCouple = true,
+  authConfigured = false,
+}: {
+  isCouple?: boolean
+  authConfigured?: boolean
+}) {
   const pathname = usePathname()
   return (
     <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 p-3 lg:block">
@@ -108,7 +114,7 @@ export default function Sidebar() {
         </div>
 
         <nav className="mt-6 space-y-1.5 px-4">
-          {NAV.map((item) => {
+          {NAV.filter((item) => !authConfigured || isCouple || item.href === "/").map((item) => {
             const active =
               item.href === "/"
                 ? pathname === "/"

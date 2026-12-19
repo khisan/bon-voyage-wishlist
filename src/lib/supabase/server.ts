@@ -1,0 +1,68 @@
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+
+/**
+ * Supabase Auth (Google) — hanya untuk login + allowlist di fase ini.
+ * Database masih store lokal JSON; migrasi ke Postgres Supabase menyusul.
+ * Kalau env belum diset, auth dianggap nonaktif (mode dev lokal semua terbuka).
+ */
+export function isSupabaseConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
+}
+
+export function coupleEmails(): string[] {
+  return (process.env.COUPLE_EMAILS ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export async function createClient() {
+  const cookieStore = await cookies();
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL as string,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(
+          cookiesToSet: Array<{ name: string; value: string; options?: Record<string, unknown> }>
+        ) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options)
+            );
+          } catch {
+            // Dipanggil dari Server Component: abaikan, middleware yang me-refresh sesi.
+          }
+        },
+      },
+    }
+  );
+}
+
+export async function getUserEmail(): Promise<string | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    return data.user?.email ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True kalau user yang login adalah salah satu dari COUPLE_EMAILS.
+ * Kalau Supabase belum dikonfigurasi, kembalikan true (mode dev lokal terbuka seperti sebelumnya).
+ * Untuk UI: gunakan isSupabaseConfigured() terpisah bila perlu membedakan mode lokal vs login asli.
+ */
+export async function isCoupleUser(): Promise<boolean> {
+  if (!isSupabaseConfigured()) return true;
+  const email = await getUserEmail();
+  return Boolean(email && coupleEmails().includes(email.toLowerCase()));
+}

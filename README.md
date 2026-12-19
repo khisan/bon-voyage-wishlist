@@ -2,7 +2,7 @@
 
 Web daftar tempat yang mau dikunjungi berdua: wishlist, rencana, dan riwayat kunjungan lengkap dengan peta.
 
-- **Desain:** Stitch project “Bon Voyage Travel Dashboard” (`1038008638127643843`), screen *Bon Voyage — Wishlist* (`node_3421390939669364828`) — sidebar, hero “My Wishlist”, kartu tempat, panel promo Mochi. Font Raleway + Rubik, warna primary `#FA9164`.
+- **Desain:** Stitch project “Bon Voyage Travel Dashboard” (`1038008638127643843`), screen _Bon Voyage — Wishlist_ (`node_3421390939669364828`) — sidebar, hero “My Wishlist”, kartu tempat, panel promo Mochi. Font Raleway + Rubik, warna primary `#FA9164`.
 - **Stack:** Next.js (App Router) + TypeScript + Tailwind CSS + Leaflet/OpenStreetMap.
 
 ## Menjalankan
@@ -51,3 +51,22 @@ AI_MODEL=auto
 ```
 
 Tanpa `AI_API_KEY`, endpoint chat membalas 503 — UI tetap tampil.
+
+## Login Google + Allowlist (Fase Auth)
+
+- Pengunjung tanpa login dan akun Google lain: hanya bisa **melihat** halaman
+  Wishlist (read-only) dan bertanya ke AI publik. Tombol CRUD disembunyikan
+  dan server action-nya menolak.
+- **Kelola Tempat, Catur Berdua, dan Settings khusus berdua**: dibuka hanya
+  untuk email yang terdaftar di `COUPLE_EMAILS`.
+- Setup sekali: buat project Supabase → Authentication → Providers → Google
+  (pakai OAuth client dari Google Cloud, redirect URL
+  `https://<project-ref>.supabase.co/auth/v1/callback` dan
+  `<domain-kamu>/auth/callback`) → set env di `.env.local` / Vercel:
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+  `COUPLE_EMAILS=email-khisan,email-alya`.
+- Tanpa env Supabase, app tetap jalan mode lokal tanpa login (semua menu terbuka).
+
+- Di halaman `/login` ada pilihan **Masuk sebagai Tamu** (langsung ke
+  wishlist read-only) di samping Login Google — akun Google lain yang login
+  pun tetap read-only, hanya `COUPLE_EMAILS` yang bisa CRUD.

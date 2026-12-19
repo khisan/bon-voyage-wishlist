@@ -1,12 +1,9 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Raleway, Rubik } from "next/font/google";
 import "./globals.css";
-import Sidebar from "@/components/Sidebar";
-import HeaderBar from "@/components/HeaderBar";
-import ChatWidget from "@/components/ChatWidget";
-import MobileNav from "@/components/MobileNav";
+import AppChrome from "@/components/AppChrome";
 import { getSettings } from "@/lib/settings";
+import { getUserEmail, isCoupleUser, isSupabaseConfigured } from "@/lib/supabase/server";
 
 const raleway = Raleway({
   subsets: ["latin"],
@@ -29,20 +26,20 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const settings = await getSettings();
+  const authConfigured = isSupabaseConfigured();
+  const userEmail = authConfigured ? await getUserEmail() : null;
+  const isCouple = authConfigured ? await isCoupleUser() : true;
   return (
     <html lang="id" className={`${raleway.variable} ${rubik.variable}`}>
       <body>
-        <div className="flex min-h-screen">
-          <Sidebar />
-          <div className="min-w-0 flex-1">
-            <Suspense fallback={null}>
-              <HeaderBar coupleName={settings.coupleName} />
-            </Suspense>
-            <main className="px-5 pb-28 pt-2 lg:px-8 lg:pb-10">{children}</main>
-          </div>
-        </div>
-        <MobileNav />
-        <ChatWidget />
+        <AppChrome
+          coupleName={settings.coupleName}
+          userEmail={userEmail}
+          authConfigured={authConfigured}
+          isCouple={isCouple}
+        >
+          {children}
+        </AppChrome>
       </body>
     </html>
   );

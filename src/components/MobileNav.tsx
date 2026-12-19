@@ -46,10 +46,22 @@ const ITEMS = [
   },
 ];
 
-export default function MobileNav() {
+export default function MobileNav({
+  isCouple = true,
+  authConfigured = false,
+}: {
+  isCouple?: boolean;
+  authConfigured?: boolean;
+}) {
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname?.startsWith(href);
+
+  const visibleItems = ITEMS.filter(
+    (item) => !authConfigured || isCouple || item.href === "/"
+  );
+  // Mode tamu hanya menyisakan Wishlist — bar navigasi tidak perlu tampil sama sekali.
+  if (visibleItems.length <= 1) return null;
 
   return (
     <nav
@@ -58,7 +70,7 @@ export default function MobileNav() {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="grid grid-cols-4 gap-1 px-2 py-2">
-        {ITEMS.map((item) => {
+        {visibleItems.map((item) => {
           const active = isActive(item.href);
           return (
             <a

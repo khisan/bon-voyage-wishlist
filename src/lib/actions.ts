@@ -21,6 +21,12 @@ import {
 } from "./types"
 import { read as xlsxRead, utils as xlsxUtils, type WorkSheet } from "xlsx"
 import { saveCoupleName } from "./settings"
+import { isCoupleUser, isSupabaseConfigured } from "./supabase/server"
+
+async function assertCouple(): Promise<boolean> {
+  if (!isSupabaseConfigured()) return true
+  return isCoupleUser()
+}
 
 function str(fd: FormData, key: string): string {
   return String(fd.get(key) ?? "").trim()
@@ -404,6 +410,7 @@ async function deleteLocalUpload(fotoUrl?: string): Promise<void> {
 }
 
 export async function createPlaceAction(formData: FormData) {
+  if (!(await assertCouple())) return
   const base = inputFromForm(formData)
   const uploaded = await saveUploadedPhoto(formData.get("foto"), base.nama)
   const cleared = str(formData, "fotoDihapus") === "1"
@@ -421,6 +428,7 @@ export async function createPlaceAction(formData: FormData) {
 }
 
 export async function updatePlaceAction(id: string, formData: FormData) {
+  if (!(await assertCouple())) return
   const base = inputFromForm(formData)
   const uploaded = await saveUploadedPhoto(formData.get("foto"), base.nama)
   const cleared = str(formData, "fotoDihapus") === "1"
@@ -442,6 +450,7 @@ export async function updatePlaceAction(id: string, formData: FormData) {
 }
 
 export async function deletePlaceAction(id: string) {
+  if (!(await assertCouple())) return
   const existing = (await listPlaces()).find((p) => p.id === id)
   await deletePlace(id)
   if (existing?.fotoUrl) await deleteLocalUpload(existing.fotoUrl)
@@ -449,6 +458,7 @@ export async function deletePlaceAction(id: string) {
 }
 
 export async function updateCoupleNameAction(formData: FormData) {
+  if (!(await assertCouple())) return
   const name = str(formData, "coupleName").slice(0, 40)
   if (!name) return
   await saveCoupleName(name)
@@ -568,6 +578,7 @@ function mapsHyperlinksByRow(ws: WorkSheet): Map<number, string> {
 }
 
 export async function importSpreadsheetAction(formData: FormData) {
+  if (!(await assertCouple())) return
   const file = formData.get("sheetFile")
   if (
     !(file instanceof File) ||
@@ -591,6 +602,7 @@ export async function importSpreadsheetAction(formData: FormData) {
 }
 
 export async function deleteManyAction(ids: string[]) {
+  if (!(await assertCouple())) return
   if (!ids?.length) return
   const places = await listPlaces()
   const removed = places.filter((p) => ids.includes(p.id))
@@ -603,6 +615,7 @@ export async function deleteManyAction(ids: string[]) {
 }
 
 export async function deleteAllAction() {
+  if (!(await assertCouple())) return
   const places = await listPlaces()
   await replaceAllPlaces([])
   for (const p of places) {
@@ -613,24 +626,29 @@ export async function deleteAllAction() {
 }
 
 export async function createPlaceFromSuggestion(input: {
-  nama: string;
-  kota?: string;
-  negara?: string;
-  catatan?: string;
+  nama: string
+  kota?: string
+  negara?: string
+  catatan?: string
 }): Promise<{ ok: boolean; error?: string }> {
-  const nama = (input?.nama ?? "").trim().slice(0, 120);
-  if (!nama) return { ok: false, error: "Nama tempat kosong." };
-  const kotaIn = (input?.kota ?? "").trim().slice(0, 80);
-  const negaraIn = (input?.negara ?? "").trim().slice(0, 80);
-  const catatanIn = (input?.catatan ?? "").trim().slice(0, 300);
-  let lat: number | null = null;
-  let lng: number | null = null;
-  const query = `${nama} ${kotaIn}`.trim();
+  if (!(await assertCouple()))
+    return {
+      ok: false,
+      error: "Hanya Khisan & Alya yang bisa menambahkan tempat.",
+    }
+  const nama = (input?.nama ?? "").trim().slice(0, 120)
+  if (!nama) return { ok: false, error: "Nama tempat kosong." }
+  const kotaIn = (input?.kota ?? "").trim().slice(0, 80)
+  const negaraIn = (input?.negara ?? "").trim().slice(0, 80)
+  const catatanIn = (input?.catatan ?? "").trim().slice(0, 300)
+  let lat: number | null = null
+  let lng: number | null = null
+  const query = `${nama} ${kotaIn}`.trim()
   if (query) {
-    const hit = await geocodeByText(query);
+    const hit = await geocodeByText(query)
     if (hit) {
-      lat = hit.lat;
-      lng = hit.lng;
+      lat = hit.lat
+      lng = hit.lng
     }
   }
   const base: PlaceInput = {
@@ -645,9 +663,9 @@ export async function createPlaceFromSuggestion(input: {
     rating: null,
     catatan: catatanIn ? `Saran AI: ${catatanIn}` : "Saran AI",
     fotoUrl: undefined,
-  };
-  const enriched = await enrichInput(base);
-  await createPlace(enriched);
-  revalidatePath("/", "layout");
-  return { ok: true };
+  }
+  const enriched = await enrichInput(base)
+  await createPlace(enriched)
+  revalidatePath("/", "layout")
+  return { ok: true }
 }

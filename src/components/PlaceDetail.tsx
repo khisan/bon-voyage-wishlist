@@ -10,6 +10,7 @@ interface Props {
   place: Place;
   onClose: () => void;
   onEdit: (place: Place) => void;
+  canEdit?: boolean;
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -21,7 +22,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export default function PlaceDetail({ place, onClose, onEdit }: Props) {
+export default function PlaceDetail({ place, onClose, onEdit, canEdit = true }: Props) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -92,13 +93,15 @@ export default function PlaceDetail({ place, onClose, onEdit }: Props) {
                 Buka di Google Maps ↗
               </a>
             )}
-            <button
+            {canEdit && (
+<button
               type="button" onClick={() => onEdit(place)}
               className="rounded-full border border-border px-5 py-2.5 text-sm font-medium transition hover:bg-background"
             >
               Ubah
             </button>
-            {confirming ? (
+                        )}
+            {canEdit && (confirming ? (
               <span className="flex items-center gap-2 text-sm">
                 <span className="text-red-600">Hapus tempat ini?</span>
                 <button type="button" disabled={deleting} onClick={handleDelete} className="rounded-full bg-red-600 px-4 py-2 font-semibold text-white disabled:opacity-60">
@@ -115,7 +118,7 @@ export default function PlaceDetail({ place, onClose, onEdit }: Props) {
               >
                 Hapus
               </button>
-            )}
+))}
           </div>
         </div>
       </div>
