@@ -50,10 +50,6 @@ export default function HeaderBar() {
             <circle cx="17" cy="17" r="3.2" fill="#FFF3EC" />
           </svg>
         </span>
-        <span className="hidden sm:inline">Home</span>
-        <span className="hidden sm:inline" aria-hidden>
-          ›
-        </span>
         <span className="font-medium text-on-surface">Wishlist</span>
       </div>
 

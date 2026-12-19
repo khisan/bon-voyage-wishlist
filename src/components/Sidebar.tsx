@@ -19,26 +19,6 @@ function FlowerLogo() {
 
 const NAV = [
   {
-    label: "Home",
-    active: false,
-    icon: (
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M3 10.5 12 3l9 7.5" />
-        <path d="M5 9.5V21h14V9.5" />
-        <path d="M9.5 21v-6h5v6" />
-      </svg>
-    ),
-  },
-  {
     label: "Wishlist",
     active: true,
     icon: (
@@ -100,34 +80,16 @@ export default function Sidebar() {
           ))}
         </nav>
 
-        {/* Dekorasi perbukitan seperti di desain */}
-        <svg
-          className="pointer-events-none absolute bottom-16 left-0 w-full"
-          viewBox="0 0 248 150"
-          fill="none"
+        {/* Ilustrasi di atas menu Log out (PNG transparan dari folder assets) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/assets/sidebar-img.png"
+          alt=""
           aria-hidden
-        >
-          <path
-            d="M0 110 C50 60 90 130 140 95 C185 65 220 105 248 85 L248 150 L0 150 Z"
-            fill="#FFE9E1"
-          />
-          <path
-            d="M0 130 C45 95 95 150 150 120 C195 96 225 125 248 112 L248 150 L0 150 Z"
-            fill="#FBD9C8"
-          />
-          <path
-            d="M18 140c6-18 18-26 30-22-4 12-14 22-26 24Z"
-            fill="#478261"
-            opacity="0.55"
-          />
-          <path
-            d="M30 148c2-14 10-22 20-22-2 11-9 19-18 22Z"
-            fill="#478261"
-            opacity="0.75"
-          />
-        </svg>
+          className="pointer-events-none absolute bottom-16 left-0 w-full select-none rounded-[30px]"
+        />
 
-        <div className="mt-auto px-4 pb-5">
+        <div className="mt-auto py-3 px-4 pb-5">
           <button
             type="button"
             className="flex w-full items-center gap-3 rounded-full px-4 py-3 text-on-surface-variant transition hover:bg-background hover:text-on-surface"
