@@ -6,7 +6,7 @@ import path from "path";
 import { parseCoordsFromMapsUrl } from "./gmaps";
 import { createPlace, deletePlace, listPlaces, replaceAllPlaces, slugify, updatePlace, type PlaceInput } from "./store";
 import { PENGUSUL_OPTIONS, STATUS_FROM_SHEET, type Place, type PlaceStatus } from "./types";
-import { read as xlsxRead, utils as xlsxUtils } from "xlsx";
+import { read as xlsxRead, utils as xlsxUtils, type WorkSheet } from "xlsx";
 import { saveCoupleName } from "./settings";
 
 function str(fd: FormData, key: string): string {
@@ -97,7 +97,10 @@ async function resolveMapsLink(
   } catch {
     // lanjut ke fallback teks
   }
-  const text = queryTextFromMapsUrl(finalUrl) || queryTextFromMapsUrl(url);
+  const text =
+    queryTextFromMapsUrl(finalUrl) ||
+    queryTextFromMapsUrl(url) ||
+    (/^https?:\/\//i.test(url.trim()) ? "" : url.trim());
   const coords = text ? await geocodeByText(text) : null;
   return { coords, finalUrl };
 }
@@ -334,18 +337,23 @@ function cell(row: Record<string, unknown>, ...names: string[]): string {
   return "";
 }
 
-async function importRows(rows: Record<string, unknown>[]): Promise<Place[]> {
+async function importRows(rows: Record<string, unknown>[], hyperlinks?: Map<number, string>): Promise<Place[]> {
   const places: Place[] = [];
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     const nama = cell(row, "Nama Tempat", "Nama", "Tempat");
     if (!nama) continue;
-    const mapsUrl = cell(row, "Maps Tempat", "Maps", "Google Maps", "Link Maps");
-    const link = mapsUrl
-      ? await resolveMapsLink(mapsUrl)
-      : { coords: null, finalUrl: mapsUrl };
+    const rawMaps = hyperlinks?.get(i) || cell(row, "Maps Tempat", "Maps", "Google Maps", "Link Maps");
+    const link = rawMaps
+      ? await resolveMapsLink(rawMaps)
+      : { coords: null, finalUrl: rawMaps };
+    const mapsUrl = /^https?:\/\//i.test(rawMaps)
+      ? rawMaps
+      : rawMaps
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rawMaps)}`
+        : "";
     const coords = link.coords;
-    const slugName = queryTextFromMapsUrl(link.finalUrl) || queryTextFromMapsUrl(mapsUrl);
+    const slugName = queryTextFromMapsUrl(link.finalUrl) || queryTextFromMapsUrl(mapsUrl) || rawMaps;
     let kota = cell(row, "Kota", "Daerah");
     let negara = cell(row, "Negara");
     if (coords && (!kota || !negara)) {
@@ -377,6 +385,30 @@ async function importRows(rows: Record<string, unknown>[]): Promise<Place[]> {
   return places;
 }
 
+/** Peta baris -> target hyperlink sel kolom Maps (display text saja yang terbaca sheet_to_json). */
+function mapsHyperlinksByRow(ws: WorkSheet): Map<number, string> {
+  const map = new Map<number, string>();
+  const ref = ws["!ref"];
+  if (!ref) return map;
+  const range = xlsxUtils.decode_range(ref);
+  let col = -1;
+  for (let c = range.s.c; c <= range.e.c; c++) {
+    const cell = ws[xlsxUtils.encode_cell({ r: range.s.r, c })] as { v?: unknown } | undefined;
+    const v = String(cell?.v ?? "").trim().toLowerCase();
+    if (["maps tempat", "maps", "google maps", "link maps"].includes(v)) {
+      col = c;
+      break;
+    }
+  }
+  if (col < 0) return map;
+  for (let r = range.s.r + 1; r <= range.e.r; r++) {
+    const cell = ws[xlsxUtils.encode_cell({ r, c: col })] as { l?: { Target?: string } } | undefined;
+    const target = cell?.l?.Target?.trim();
+    if (target) map.set(r - range.s.r - 1, target);
+  }
+  return map;
+}
+
 export async function importSpreadsheetAction(formData: FormData) {
   const file = formData.get("sheetFile");
   if (!(file instanceof File) || file.size === 0 || file.size > 10 * 1024 * 1024) return;
@@ -384,7 +416,8 @@ export async function importSpreadsheetAction(formData: FormData) {
   const ws = wb.Sheets[wb.SheetNames[0]];
   if (!ws) return;
   const rows = xlsxUtils.sheet_to_json(ws, { defval: "" }) as Record<string, unknown>[];
-  const places = await importRows(rows);
+  const hyperlinks = mapsHyperlinksByRow(ws);
+  const places = await importRows(rows, hyperlinks);
   if (places.length === 0) return;
   await replaceAllPlaces(places);
   revalidatePath("/", "layout");

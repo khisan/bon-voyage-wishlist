@@ -16,6 +16,7 @@ export default function ManageList({ places }: { places: Place[] }) {
   const [confirmAll, setConfirmAll] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -25,8 +26,26 @@ export default function ManageList({ places }: { places: Place[] }) {
     );
   }, [places, query]);
 
+  const PAGE_SIZE = 6;
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedVisible = visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const pageNums: Array<number | "…"> = [];
+  if (totalPages <= 7) {
+    for (let n = 1; n <= totalPages; n++) pageNums.push(n);
+  } else {
+    const shown = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
+    let last = 0;
+    for (let n = 1; n <= totalPages; n++) {
+      if (!shown.has(n)) continue;
+      if (last && n - last > 1) pageNums.push("…");
+      pageNums.push(n);
+      last = n;
+    }
+  }
+
   const allVisibleSelected =
-    visible.length > 0 && visible.every((p) => selected.includes(p.id));
+    pagedVisible.length > 0 && pagedVisible.every((p) => selected.includes(p.id));
 
   function toggleOne(id: string) {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -34,10 +53,10 @@ export default function ManageList({ places }: { places: Place[] }) {
 
   function toggleAllVisible() {
     if (allVisibleSelected) {
-      const visibleIds = new Set(visible.map((p) => p.id));
-      setSelected((prev) => prev.filter((id) => !visibleIds.has(id)));
+      const pageIds = new Set(pagedVisible.map((p) => p.id));
+      setSelected((prev) => prev.filter((id) => !pageIds.has(id)));
     } else {
-      setSelected((prev) => [...new Set([...prev, ...visible.map((p) => p.id)])]);
+      setSelected((prev) => [...new Set([...prev, ...pagedVisible.map((p) => p.id)])]);
     }
   }
 
@@ -46,6 +65,7 @@ export default function ManageList({ places }: { places: Place[] }) {
     try {
       await deleteManyAction(selected);
       setSelected([]);
+      setPage(1);
       setConfirmSelected(false);
       router.refresh();
     } finally {
@@ -58,6 +78,7 @@ export default function ManageList({ places }: { places: Place[] }) {
     try {
       await deleteAllAction();
       setSelected([]);
+      setPage(1);
       setConfirmAll(false);
       setConfirmText("");
       router.refresh();
@@ -74,7 +95,10 @@ export default function ManageList({ places }: { places: Place[] }) {
       <div className="flex flex-wrap items-center gap-3 rounded-[24px] bg-surface p-4 shadow-card">
         <input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setPage(1);
+          }}
           placeholder="Cari nama tempat, kota, atau pengusul…"
           className="min-w-[220px] flex-1 rounded-full border border-border bg-background px-4 py-2.5 text-sm outline-none transition placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-2 focus:ring-primary/25"
         />
@@ -109,9 +133,9 @@ export default function ManageList({ places }: { places: Place[] }) {
             checked={allVisibleSelected}
             onChange={toggleAllVisible}
             className="h-[18px] w-[18px] accent-primary"
-            aria-label="Pilih semua yang terlihat"
+            aria-label="Pilih semua di halaman ini"
           />
-          Pilih semua yang terlihat ({visible.length})
+          Pilih semua di halaman ini ({pagedVisible.length})
         </label>
 
         {visible.length === 0 ? (
@@ -127,7 +151,7 @@ export default function ManageList({ places }: { places: Place[] }) {
           </div>
         ) : (
           <ul className="divide-y divide-border/70">
-            {visible.map((p) => {
+            {pagedVisible.map((p) => {
               const checked = selected.includes(p.id);
               const lokasi = [p.kota, p.negara].filter(Boolean).join(", ");
               return (
@@ -179,6 +203,59 @@ export default function ManageList({ places }: { places: Place[] }) {
           </ul>
         )}
       </section>
+
+      {totalPages > 1 && (
+        <>
+          <nav
+            className="flex flex-wrap items-center justify-center gap-2"
+            aria-label="Navigasi halaman kelola"
+          >
+            <button
+              type="button"
+              disabled={currentPage === 1}
+              onClick={() => setPage(currentPage - 1)}
+              className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              ← Sebelumnya
+            </button>
+            {pageNums.map((n, i) =>
+              n === "…" ? (
+                <span key={`e${i}`} className="px-1 text-on-surface-variant">
+                  …
+                </span>
+              ) : n === currentPage ? (
+                <span
+                  key={n}
+                  aria-current="page"
+                  className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm"
+                >
+                  {n}
+                </span>
+              ) : (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setPage(n)}
+                  className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark"
+                >
+                  {n}
+                </button>
+              ),
+            )}
+            <button
+              type="button"
+              disabled={currentPage === totalPages}
+              onClick={() => setPage(currentPage + 1)}
+              className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Berikutnya →
+            </button>
+          </nav>
+          <p className="text-center text-xs text-on-surface-variant">
+            Halaman {currentPage} dari {totalPages} · {visible.length} tempat · {selected.length} dipilih
+          </p>
+        </>
+      )}
 
       {/* Zona berbahaya: hapus semua */}
       <section className="rounded-[24px] border border-red-200 bg-red-50/60 p-6">

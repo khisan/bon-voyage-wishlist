@@ -67,6 +67,40 @@ export default async function HomePage({
     filtered.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1))
   else filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
+  const PAGE_SIZE = 6
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const currentPage = Math.min(
+    Math.max(1, parseInt(get1("page"), 10) || 1),
+    totalPages,
+  )
+  const paged = filtered.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  )
+
+  function pageHref(n: number) {
+    const params = new URLSearchParams()
+    for (const [k, v] of Object.entries(sp)) {
+      if (typeof v === "string" && v) params.set(k, v)
+    }
+    params.set("page", String(n))
+    return `/?${params.toString()}`
+  }
+
+  const pageNums: Array<number | "…"> = []
+  if (totalPages <= 7) {
+    for (let n = 1; n <= totalPages; n++) pageNums.push(n)
+  } else {
+    const shown = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1])
+    let last = 0
+    for (let n = 1; n <= totalPages; n++) {
+      if (!shown.has(n)) continue
+      if (last && n - last > 1) pageNums.push("…")
+      pageNums.push(n)
+      last = n
+    }
+  }
+
   const stats = [
     {
       icon: STATS_ICONS.saved,
@@ -170,8 +204,68 @@ export default async function HomePage({
           </div>
         }
       >
-        <Board places={filtered} />
+        <Board places={paged} mapPlaces={filtered} totalItems={filtered.length} />
       </Suspense>
+
+      {totalPages > 1 && (
+        <>
+          <nav
+            className="mt-8 flex flex-wrap items-center justify-center gap-2"
+            aria-label="Navigasi halaman"
+          >
+            {currentPage > 1 ? (
+              <a
+                href={pageHref(currentPage - 1)}
+                className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark"
+              >
+                ← Sebelumnya
+              </a>
+            ) : (
+              <span className="cursor-not-allowed rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-on-surface-variant/50 shadow-sm">
+                ← Sebelumnya
+              </span>
+            )}
+            {pageNums.map((n, i) =>
+              n === "…" ? (
+                <span key={`e${i}`} className="px-1 text-on-surface-variant">
+                  …
+                </span>
+              ) : n === currentPage ? (
+                <span
+                  key={n}
+                  aria-current="page"
+                  className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm"
+                >
+                  {n}
+                </span>
+              ) : (
+                <a
+                  key={n}
+                  href={pageHref(n)}
+                  className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark"
+                >
+                  {n}
+                </a>
+              ),
+            )}
+            {currentPage < totalPages ? (
+              <a
+                href={pageHref(currentPage + 1)}
+                className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark"
+              >
+                Berikutnya →
+              </a>
+            ) : (
+              <span className="cursor-not-allowed rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-on-surface-variant/50 shadow-sm">
+                Berikutnya →
+              </span>
+            )}
+          </nav>
+          <p className="mt-2.5 text-center text-xs text-on-surface-variant">
+            Halaman {currentPage} dari {totalPages} · {filtered.length} tempat
+          </p>
+        </>
+      )}
     </>
   )
 }

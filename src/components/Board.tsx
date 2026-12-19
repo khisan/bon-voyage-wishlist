@@ -73,7 +73,15 @@ function PromoCard() {
   )
 }
 
-export default function Board({ places }: { places: Place[] }) {
+export default function Board({
+  places,
+  mapPlaces = places,
+  totalItems = places.length,
+}: {
+  places: Place[]
+  mapPlaces?: Place[]
+  totalItems?: number
+}) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const status = searchParams.get("status") ?? ""
@@ -85,6 +93,7 @@ export default function Board({ places }: { places: Place[] }) {
 
   function hrefFor(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString())
+    if (key !== "page") params.delete("page")
     if (value) params.set(key, value)
     else params.delete(key)
     const qs = params.toString()
@@ -151,7 +160,7 @@ export default function Board({ places }: { places: Place[] }) {
           </a>
         ))}
         <span className="ml-auto text-on-surface-variant">
-          {places.length} tempat
+          {totalItems} tempat
         </span>
       </div>
 
@@ -201,7 +210,7 @@ export default function Board({ places }: { places: Place[] }) {
           Google Maps-nya.
         </p>
         <div className="mt-4 overflow-hidden rounded-[24px] shadow-card">
-          <PlaceMap places={places} />
+          <PlaceMap places={mapPlaces} />
         </div>
       </section>
 

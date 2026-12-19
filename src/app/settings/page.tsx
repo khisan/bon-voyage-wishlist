@@ -1,4 +1,5 @@
-import { importSpreadsheetAction, updateCoupleNameAction } from "@/lib/actions"
+import { updateCoupleNameAction } from "@/lib/actions"
+import ImportSpreadsheetForm from "@/components/ImportSpreadsheetForm"
 import { getSettings } from "@/lib/settings"
 import { listPlaces } from "@/lib/store"
 import { PENGUSUL_OPTIONS, STATUS_LABEL } from "@/lib/types"
@@ -115,24 +116,7 @@ export default async function SettingsPage() {
         <h3 className="mt-7 font-display text-lg font-bold">
           Import spreadsheet
         </h3>
-        <form
-          action={importSpreadsheetAction}
-          className="mt-3 flex flex-wrap items-center gap-3"
-        >
-          <input
-            type="file"
-            name="sheetFile"
-            accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-            required
-            className="cursor-pointer min-w-[240px] flex-1 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-primary-light file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-dark"
-          />
-          <button
-            type="submit"
-            className="rounded-full bg-on-surface px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
-          >
-            Import Spreadsheet
-          </button>
-        </form>
+        <ImportSpreadsheetForm />
         <p className="mt-3 text-xs leading-relaxed text-on-surface-variant">
           Pilih file .xlsx/.csv hasil **File → Download** dari Google Sheets.
           Import akan **menimpa** seluruh data saat ini — export JSON dulu

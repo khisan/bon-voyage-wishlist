@@ -21,6 +21,7 @@ export default function HeaderBar({ coupleName = "Kita Berdua" }: { coupleName?:
       const params = new URLSearchParams(searchParams.toString())
       if (q) params.set("q", q)
       else params.delete("q")
+      params.delete("page")
       router.replace(`/?${params.toString()}`, { scroll: false })
     }, 350)
     return () => clearTimeout(t)
