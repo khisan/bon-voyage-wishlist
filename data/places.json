@@ -766,5 +766,53 @@
     "catatan": "Alya :\nSoto beb..",
     "fotoUrl": "",
     "createdAt": "2022-12-21T01:40:35.269Z"
+  },
+  {
+    "nama": "Sindang Reret",
+    "kota": "Bandung",
+    "negara": "Indonesia",
+    "lat": -6.8990098,
+    "lng": 107.6197139,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Sindang%20Reret%20Bandung",
+    "pengusul": "Khisan",
+    "status": "wishlist",
+    "rating": null,
+    "catatan": "Saran AI: Restoran Sunda legendaris dengan suasana nyaman untuk berdua",
+    "fotoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Sundanese_Food_01.JPG/960px-Sundanese_Food_01.JPG",
+    "id": "sindang-reret-mxtxvydb",
+    "urutan": 4810,
+    "createdAt": "2026-12-19T04:51:04.512Z"
+  },
+  {
+    "nama": "Pantai Indah Kapuk (PIK) Food Street",
+    "kota": "Jakarta Utara",
+    "negara": "Indonesia",
+    "lat": null,
+    "lng": null,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Pantai%20Indah%20Kapuk%20(PIK)%20Food%20Street%20Jakarta%20Utara",
+    "pengusul": "Khisan",
+    "status": "wishlist",
+    "rating": null,
+    "catatan": "Saran AI: Surga kuliner malam dengan pilihan makanan lengkap dan suasana asyik untuk jalan-jalan",
+    "fotoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Peta_Kunjungan_Kerja_Jokowi.png/960px-Peta_Kunjungan_Kerja_Jokowi.png",
+    "id": "pantai-indah-kapuk-pik-food-street-mxtxwlkj",
+    "urutan": 48110,
+    "createdAt": "2026-12-19T04:51:34.579Z"
+  },
+  {
+    "nama": "Orchid Forest Cikole",
+    "kota": "Lembang",
+    "negara": "Indonesia",
+    "lat": null,
+    "lng": null,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Orchid%20Forest%20Cikole%20Lembang",
+    "pengusul": "Khisan",
+    "status": "wishlist",
+    "rating": null,
+    "catatan": "Saran AI: Hutan pinus luas dan sejuk yang mirip Tahura, sangat pas untuk jalan-jalan santai berdua.",
+    "fotoUrl": "",
+    "id": "orchid-forest-cikole-mxty2upq",
+    "urutan": 481110,
+    "createdAt": "2026-12-19T04:56:26.366Z"
   }
 ]

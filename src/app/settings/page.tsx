@@ -44,7 +44,7 @@ export default async function SettingsPage() {
             defaultValue={settings.coupleName}
             required
             maxLength={40}
-            placeholder="cth. Khisan & Alysa"
+            placeholder="cth. Khisan & Alya"
             className={inputCls}
           />
           <button

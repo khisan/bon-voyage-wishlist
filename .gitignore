@@ -8,3 +8,5 @@ data/*.tmp
 *.tsbuildinfo
 /public/images/places/
 /public/uploads/
+.env
+

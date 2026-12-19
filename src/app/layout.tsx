@@ -4,6 +4,7 @@ import { Raleway, Rubik } from "next/font/google";
 import "./globals.css";
 import Sidebar from "@/components/Sidebar";
 import HeaderBar from "@/components/HeaderBar";
+import ChatWidget from "@/components/ChatWidget";
 import { getSettings } from "@/lib/settings";
 
 const raleway = Raleway({
@@ -39,6 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <main className="px-5 pb-10 pt-2 lg:px-8">{children}</main>
           </div>
         </div>
+        <ChatWidget />
       </body>
     </html>
   );

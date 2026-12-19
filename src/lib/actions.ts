@@ -1,27 +1,40 @@
-"use server";
+"use server"
 
-import { revalidatePath } from "next/cache";
-import { promises as fs } from "fs";
-import path from "path";
-import { parseCoordsFromMapsUrl } from "./gmaps";
-import { createPlace, deletePlace, listPlaces, replaceAllPlaces, slugify, updatePlace, type PlaceInput } from "./store";
-import { PENGUSUL_OPTIONS, STATUS_FROM_SHEET, type Place, type PlaceStatus } from "./types";
-import { read as xlsxRead, utils as xlsxUtils, type WorkSheet } from "xlsx";
-import { saveCoupleName } from "./settings";
+import { revalidatePath } from "next/cache"
+import { promises as fs } from "fs"
+import path from "path"
+import { parseCoordsFromMapsUrl } from "./gmaps"
+import {
+  createPlace,
+  deletePlace,
+  listPlaces,
+  replaceAllPlaces,
+  slugify,
+  updatePlace,
+  type PlaceInput,
+} from "./store"
+import {
+  PENGUSUL_OPTIONS,
+  STATUS_FROM_SHEET,
+  type Place,
+  type PlaceStatus,
+} from "./types"
+import { read as xlsxRead, utils as xlsxUtils, type WorkSheet } from "xlsx"
+import { saveCoupleName } from "./settings"
 
 function str(fd: FormData, key: string): string {
-  return String(fd.get(key) ?? "").trim();
+  return String(fd.get(key) ?? "").trim()
 }
 
 function num(fd: FormData, key: string): number | null {
-  const v = str(fd, key);
-  if (!v) return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
+  const v = str(fd, key)
+  if (!v) return null
+  const n = Number(v)
+  return Number.isFinite(n) ? n : null
 }
 
 function inputFromForm(fd: FormData): PlaceInput {
-  const statusRaw = str(fd, "status");
+  const statusRaw = str(fd, "status")
   return {
     nama: str(fd, "nama"),
     kota: str(fd, "kota"),
@@ -29,7 +42,9 @@ function inputFromForm(fd: FormData): PlaceInput {
     lat: num(fd, "lat"),
     lng: num(fd, "lng"),
     mapsUrl: str(fd, "mapsUrl"),
-    pengusul: (PENGUSUL_OPTIONS as readonly string[]).includes(str(fd, "pengusul"))
+    pengusul: (PENGUSUL_OPTIONS as readonly string[]).includes(
+      str(fd, "pengusul"),
+    )
       ? str(fd, "pengusul")
       : "Khisan",
     status: (["wishlist", "planned", "visited"].includes(statusRaw)
@@ -38,68 +53,78 @@ function inputFromForm(fd: FormData): PlaceInput {
     rating: num(fd, "rating"),
     catatan: str(fd, "catatan"),
     fotoUrl: str(fd, "fotoUrl") || undefined,
-  };
+  }
 }
 
 function queryTextFromMapsUrl(url: string): string {
   try {
-    const u = new URL(url);
-    const q = u.searchParams.get("query") || u.searchParams.get("q") || u.searchParams.get("destination");
-    if (q) return q;
-    const m = u.pathname.match(/\/place\/([^/@]+)/);
-    if (m) return decodeURIComponent(m[1]).replace(/\+/g, " ");
+    const u = new URL(url)
+    const q =
+      u.searchParams.get("query") ||
+      u.searchParams.get("q") ||
+      u.searchParams.get("destination")
+    if (q) return q
+    const m = u.pathname.match(/\/place\/([^/@]+)/)
+    if (m) return decodeURIComponent(m[1]).replace(/\+/g, " ")
   } catch {
     // abaikan, pakai fallback teks kosong
   }
-  return "";
+  return ""
 }
 
-let lastNominatimAt = 0;
+let lastNominatimAt = 0
 
 /** Semua panggilan Nominatim wajib berjarak >= 1,1 detik (kebijakan layanannya). */
 async function nominatimFetch(url: URL): Promise<Response> {
-  const wait = Math.max(0, 1100 - (Date.now() - lastNominatimAt));
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  lastNominatimAt = Date.now();
+  const wait = Math.max(0, 1100 - (Date.now() - lastNominatimAt))
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+  lastNominatimAt = Date.now()
   return fetch(url, {
     headers: { "User-Agent": "BonVoyage/0.1 (couple travel wishlist)" },
-  });
+  })
 }
 
-async function geocodeSearch(q: string, countrycodes?: string): Promise<{ lat: number; lng: number } | null> {
+async function geocodeSearch(
+  q: string,
+  countrycodes?: string,
+): Promise<{ lat: number; lng: number } | null> {
   try {
-    const u = new URL("https://nominatim.openstreetmap.org/search");
-    u.searchParams.set("format", "jsonv2");
-    u.searchParams.set("limit", "1");
-    u.searchParams.set("q", q);
-    u.searchParams.set("accept-language", "id");
-    u.searchParams.set("addressdetails", "1");
-    if (countrycodes) u.searchParams.set("countrycodes", countrycodes);
-    const res = await nominatimFetch(u);
-    if (!res.ok) return null;
-    const j = (await res.json()) as Array<{ lat: string; lon: string }>;
-    if (!j?.[0]) return null;
-    const lat = parseFloat(j[0].lat);
-    const lng = parseFloat(j[0].lon);
-    return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+    const u = new URL("https://nominatim.openstreetmap.org/search")
+    u.searchParams.set("format", "jsonv2")
+    u.searchParams.set("limit", "1")
+    u.searchParams.set("q", q)
+    u.searchParams.set("accept-language", "id")
+    u.searchParams.set("addressdetails", "1")
+    if (countrycodes) u.searchParams.set("countrycodes", countrycodes)
+    const res = await nominatimFetch(u)
+    if (!res.ok) return null
+    const j = (await res.json()) as Array<{ lat: string; lon: string }>
+    if (!j?.[0]) return null
+    const lat = parseFloat(j[0].lat)
+    const lng = parseFloat(j[0].lon)
+    return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null
   } catch {
-    return null;
+    return null
   }
 }
 
-async function geocodeByText(text: string): Promise<{ lat: number; lng: number } | null> {
-  const cleaned = text.replace(/[.,]/g, "").replace(/\s+/g, " ").trim();
+async function geocodeByText(
+  text: string,
+): Promise<{ lat: number; lng: number } | null> {
+  const cleaned = text.replace(/[.,]/g, "").replace(/\s+/g, " ").trim()
   const attempts: Array<{ q: string; cc?: string }> = [
     { q: text, cc: "id" },
-    ...(cleaned && cleaned !== text ? [{ q: cleaned, cc: "id" as string }] : []),
+    ...(cleaned && cleaned !== text
+      ? [{ q: cleaned, cc: "id" as string }]
+      : []),
     { q: text },
     ...(cleaned && cleaned !== text ? [{ q: cleaned }] : []),
-  ];
+  ]
   for (const a of attempts) {
-    const hit = await geocodeSearch(a.q, a.cc);
-    if (hit) return hit;
+    const hit = await geocodeSearch(a.q, a.cc)
+    if (hit) return hit
   }
-  return null;
+  return null
 }
 
 /**
@@ -107,32 +132,34 @@ async function geocodeByText(text: string): Promise<{ lat: number; lng: number }
  * kalau URL-nya format search (?query=...) yang tidak me-redirect, geocode teksnya.
  */
 async function resolveMapsLink(
-  url: string
+  url: string,
 ): Promise<{ coords: { lat: number; lng: number } | null; finalUrl: string }> {
-  const direct = parseCoordsFromMapsUrl(url);
-  if (direct) return { coords: direct, finalUrl: url };
-  let finalUrl = url;
+  const direct = parseCoordsFromMapsUrl(url)
+  if (direct) return { coords: direct, finalUrl: url }
+  let finalUrl = url
   try {
     const res = await fetch(url, {
       redirect: "follow",
       headers: { "User-Agent": "Mozilla/5.0 BonVoyage/0.1" },
-    });
-    finalUrl = res.url;
-    const redirected = parseCoordsFromMapsUrl(res.url);
-    if (redirected) return { coords: redirected, finalUrl };
+    })
+    finalUrl = res.url
+    const redirected = parseCoordsFromMapsUrl(res.url)
+    if (redirected) return { coords: redirected, finalUrl }
   } catch {
     // lanjut ke fallback teks
   }
   const text =
     queryTextFromMapsUrl(finalUrl) ||
     queryTextFromMapsUrl(url) ||
-    (/^https?:\/\//i.test(url.trim()) ? "" : url.trim());
-  const coords = text ? await geocodeByText(text) : null;
-  return { coords, finalUrl };
+    (/^https?:\/\//i.test(url.trim()) ? "" : url.trim())
+  const coords = text ? await geocodeByText(text) : null
+  return { coords, finalUrl }
 }
 
-async function resolveCoordsFromUrl(url: string): Promise<{ lat: number; lng: number } | null> {
-  return (await resolveMapsLink(url)).coords;
+async function resolveCoordsFromUrl(
+  url: string,
+): Promise<{ lat: number; lng: number } | null> {
+  return (await resolveMapsLink(url)).coords
 }
 
 /**
@@ -141,59 +168,75 @@ async function resolveCoordsFromUrl(url: string): Promise<{ lat: number; lng: nu
  */
 async function fetchWikipediaPhoto(name: string): Promise<string> {
   try {
-    const u = new URL("https://id.wikipedia.org/w/api.php");
-    u.searchParams.set("action", "query");
-    u.searchParams.set("format", "json");
-    u.searchParams.set("generator", "search");
-    u.searchParams.set("gsrsearch", name);
-    u.searchParams.set("gsrlimit", "3");
-    u.searchParams.set("prop", "pageimages");
-    u.searchParams.set("piprop", "thumbnail");
-    u.searchParams.set("pithumbsize", "900");
+    const u = new URL("https://id.wikipedia.org/w/api.php")
+    u.searchParams.set("action", "query")
+    u.searchParams.set("format", "json")
+    u.searchParams.set("generator", "search")
+    u.searchParams.set("gsrsearch", name)
+    u.searchParams.set("gsrlimit", "3")
+    u.searchParams.set("prop", "pageimages")
+    u.searchParams.set("piprop", "thumbnail")
+    u.searchParams.set("pithumbsize", "900")
     const res = await fetch(u, {
       headers: { "User-Agent": "BonVoyage/0.1 (couple travel wishlist)" },
-    });
-    if (!res.ok) return "";
+    })
+    if (!res.ok) return ""
     const j = (await res.json()) as {
-      query?: { pages?: Record<string, { index?: number; thumbnail?: { source?: string } }> };
-    };
-    const pages = Object.values(j.query?.pages ?? {}).sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
-    const src = pages[0]?.thumbnail?.source ?? "";
-    if (src && !/\.svg/i.test(src) && /\.(jpe?g|png|webp)(\?|$)/i.test(src)) return src.split("?")[0];
-    return "";
+      query?: {
+        pages?: Record<
+          string,
+          { index?: number; thumbnail?: { source?: string } }
+        >
+      }
+    }
+    const pages = Object.values(j.query?.pages ?? {}).sort(
+      (a, b) => (a.index ?? 99) - (b.index ?? 99),
+    )
+    const src = pages[0]?.thumbnail?.source ?? ""
+    if (src && !/\.svg/i.test(src) && /\.(jpe?g|png|webp)(\?|$)/i.test(src))
+      return src.split("?")[0]
+    return ""
   } catch {
-    return "";
+    return ""
   }
 }
 
 /** Satu foto dari Wikimedia Commons berdasarkan kueri nama tempat (hasil pertama berupa raster). */
 async function fetchCommonsPhoto(query: string): Promise<string> {
   try {
-    const u = new URL("https://commons.wikimedia.org/w/api.php");
-    u.searchParams.set("action", "query");
-    u.searchParams.set("format", "json");
-    u.searchParams.set("generator", "search");
-    u.searchParams.set("gsrsearch", `${query} filetype:bitmap`);
-    u.searchParams.set("gsrnamespace", "6");
-    u.searchParams.set("gsrlimit", "5");
-    u.searchParams.set("prop", "imageinfo");
-    u.searchParams.set("iiprop", "url|size");
-    u.searchParams.set("iiurlwidth", "900");
+    const u = new URL("https://commons.wikimedia.org/w/api.php")
+    u.searchParams.set("action", "query")
+    u.searchParams.set("format", "json")
+    u.searchParams.set("generator", "search")
+    u.searchParams.set("gsrsearch", `${query} filetype:bitmap`)
+    u.searchParams.set("gsrnamespace", "6")
+    u.searchParams.set("gsrlimit", "5")
+    u.searchParams.set("prop", "imageinfo")
+    u.searchParams.set("iiprop", "url|size")
+    u.searchParams.set("iiurlwidth", "900")
     const res = await fetch(u, {
       headers: { "User-Agent": "BonVoyage/0.1 (couple travel wishlist)" },
-    });
-    if (!res.ok) return "";
+    })
+    if (!res.ok) return ""
     const j = (await res.json()) as {
-      query?: { pages?: Record<string, { index?: number; imageinfo?: Array<{ thumburl?: string }> }> };
-    };
-    const pages = Object.values(j.query?.pages ?? {}).sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
-    for (const page of pages) {
-      const src = page.imageinfo?.[0]?.thumburl ?? "";
-      if (src && !/\.svg/i.test(src) && /\.(jpe?g|png|webp)(\?|$)/i.test(src)) return src.split("?")[0];
+      query?: {
+        pages?: Record<
+          string,
+          { index?: number; imageinfo?: Array<{ thumburl?: string }> }
+        >
+      }
     }
-    return "";
+    const pages = Object.values(j.query?.pages ?? {}).sort(
+      (a, b) => (a.index ?? 99) - (b.index ?? 99),
+    )
+    for (const page of pages) {
+      const src = page.imageinfo?.[0]?.thumburl ?? ""
+      if (src && !/\.svg/i.test(src) && /\.(jpe?g|png|webp)(\?|$)/i.test(src))
+        return src.split("?")[0]
+    }
+    return ""
   } catch {
-    return "";
+    return ""
   }
 }
 
@@ -201,212 +244,272 @@ async function fetchCommonsPhoto(query: string): Promise<string> {
  * Rantai foto otomatis per tempat: Wikipedia (slug URL, lalu nama field),
  * lalu Wikimedia Commons (slug, lalu nama). Return "" kalau semua kosong.
  */
-async function fetchPlacePhoto(names: Array<string | undefined>): Promise<string> {
-  const unique = [...new Set(names.map((n) => (n ?? "").trim()).filter(Boolean))];
+async function fetchPlacePhoto(
+  names: Array<string | undefined>,
+): Promise<string> {
+  const unique = [
+    ...new Set(names.map((n) => (n ?? "").trim()).filter(Boolean)),
+  ]
   for (const name of unique) {
-    const wiki = await fetchWikipediaPhoto(name);
-    if (wiki) return wiki;
+    const wiki = await fetchWikipediaPhoto(name)
+    if (wiki) return wiki
   }
   for (const name of unique) {
-    const commons = await fetchCommonsPhoto(name);
-    if (commons) return commons;
+    const commons = await fetchCommonsPhoto(name)
+    if (commons) return commons
   }
-  return "";
+  return ""
 }
 
 /** Reverse geocode (OpenStreetMap/Nominatim, gratis) -> kota + negara. Best effort. */
-async function reverseGeocode(lat: number, lng: number): Promise<{ kota: string; negara: string }> {
+async function reverseGeocode(
+  lat: number,
+  lng: number,
+): Promise<{ kota: string; negara: string }> {
   // 1) Nominatim (OpenStreetMap)
   try {
-    const u = new URL("https://nominatim.openstreetmap.org/reverse");
-    u.searchParams.set("format", "jsonv2");
-    u.searchParams.set("lat", String(lat));
-    u.searchParams.set("lon", String(lng));
-    u.searchParams.set("accept-language", "id");
-    const res = await nominatimFetch(u);
+    const u = new URL("https://nominatim.openstreetmap.org/reverse")
+    u.searchParams.set("format", "jsonv2")
+    u.searchParams.set("lat", String(lat))
+    u.searchParams.set("lon", String(lng))
+    u.searchParams.set("accept-language", "id")
+    const res = await nominatimFetch(u)
     if (res.ok) {
-      const j = (await res.json()) as { address?: Record<string, string> };
-      const a = j.address ?? {};
-      const kota = a.city || a.town || a.village || a.municipality || a.county || a.state || "";
-      const negara = a.country || "";
-      if (kota || negara) return { kota, negara };
+      const j = (await res.json()) as { address?: Record<string, string> }
+      const a = j.address ?? {}
+      const kota =
+        a.city ||
+        a.town ||
+        a.village ||
+        a.municipality ||
+        a.county ||
+        a.state ||
+        ""
+      const negara = a.country || ""
+      if (kota || negara) return { kota, negara }
     }
   } catch {
     // lanjut ke fallback di bawah
   }
   // 2) BigDataCloud reverse-geocode gratis tanpa API key (fallback saat Nominatim menolak)
   try {
-    const u = new URL("https://api.bigdatacloud.net/data/reverse-geocode-client");
-    u.searchParams.set("latitude", String(lat));
-    u.searchParams.set("longitude", String(lng));
-    u.searchParams.set("localityLanguage", "id");
+    const u = new URL(
+      "https://api.bigdatacloud.net/data/reverse-geocode-client",
+    )
+    u.searchParams.set("latitude", String(lat))
+    u.searchParams.set("longitude", String(lng))
+    u.searchParams.set("localityLanguage", "id")
     const res = await fetch(u, {
       headers: { "User-Agent": "BonVoyage/0.1 (couple travel wishlist)" },
-    });
+    })
     if (res.ok) {
-      const j = (await res.json()) as { city?: string; locality?: string; countryName?: string };
-      return { kota: j.city || j.locality || "", negara: j.countryName || "" };
+      const j = (await res.json()) as {
+        city?: string
+        locality?: string
+        countryName?: string
+      }
+      return { kota: j.city || j.locality || "", negara: j.countryName || "" }
     }
   } catch {
     // abaikan, hasil kosong
   }
-  return { kota: "", negara: "" };
+  return { kota: "", negara: "" }
 }
 
 /** Dipanggil form saat URL Maps ditempel/diubah: resolve link + geocode. */
 export async function resolveMapsAction(url: string, nama?: string) {
-  const clean = (url ?? "").trim();
+  const clean = (url ?? "").trim()
   const empty = {
     lat: null as number | null,
     lng: null as number | null,
     kota: "",
     negara: "",
     fotoUrl: "",
-  };
-  if (!clean) return empty;
-  const link = await resolveMapsLink(clean);
-  const slugName = queryTextFromMapsUrl(link.finalUrl);
+  }
+  if (!clean) return empty
+  const link = await resolveMapsLink(clean)
+  const slugName = queryTextFromMapsUrl(link.finalUrl)
   const [coords, fotoUrl] = await Promise.all([
     Promise.resolve(link.coords),
     fetchPlacePhoto([slugName, nama]),
-  ]);
-  if (!coords) return { ...empty, fotoUrl };
-  const geo = await reverseGeocode(coords.lat, coords.lng);
-  return { lat: coords.lat, lng: coords.lng, kota: geo.kota, negara: geo.negara, fotoUrl };
+  ])
+  if (!coords) return { ...empty, fotoUrl }
+  const geo = await reverseGeocode(coords.lat, coords.lng)
+  return {
+    lat: coords.lat,
+    lng: coords.lng,
+    kota: geo.kota,
+    negara: geo.negara,
+    fotoUrl,
+  }
 }
 
 /** Isi koordinat/kota/negara yang kosong saat simpan (termasuk dari link pendek). */
-async function enrichInput(input: PlaceInput, allowFotoFetch = true): Promise<PlaceInput> {
-  let { lat, lng, kota, negara, mapsUrl } = input;
-  let slugName = queryTextFromMapsUrl(mapsUrl);
+async function enrichInput(
+  input: PlaceInput,
+  allowFotoFetch = true,
+): Promise<PlaceInput> {
+  let { lat, lng, kota, negara, mapsUrl } = input
+  let slugName = queryTextFromMapsUrl(mapsUrl)
   if ((lat == null || lng == null) && mapsUrl) {
-    const link = await resolveMapsLink(mapsUrl);
+    const link = await resolveMapsLink(mapsUrl)
     if (link.coords) {
-      lat = link.coords.lat;
-      lng = link.coords.lng;
+      lat = link.coords.lat
+      lng = link.coords.lng
     }
-    slugName = queryTextFromMapsUrl(link.finalUrl) || slugName;
+    slugName = queryTextFromMapsUrl(link.finalUrl) || slugName
   }
   if (lat != null && lng != null && (!kota || !negara)) {
-    const geo = await reverseGeocode(lat, lng);
-    if (!kota) kota = geo.kota;
-    if (!negara) negara = geo.negara;
+    const geo = await reverseGeocode(lat, lng)
+    if (!kota) kota = geo.kota
+    if (!negara) negara = geo.negara
   }
-  const fotoUrl = input.fotoUrl?.trim() ? input.fotoUrl : allowFotoFetch ? await fetchPlacePhoto([slugName, input.nama]) : "";
-  return { ...input, lat, lng, kota, negara, fotoUrl };
+  const fotoUrl = input.fotoUrl?.trim()
+    ? input.fotoUrl
+    : allowFotoFetch
+      ? await fetchPlacePhoto([slugName, input.nama])
+      : ""
+  return { ...input, lat, lng, kota, negara, fotoUrl }
 }
 
-const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024
 
-async function saveUploadedPhoto(file: FormDataEntryValue | null, nama: string): Promise<string> {
-  if (!(file instanceof File) || file.size === 0) return "";
-  if (!file.type.startsWith("image/") || file.size > MAX_PHOTO_BYTES) return "";
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const filename = `${slugify(nama) || "tempat"}-${Date.now().toString(36)}.${ext}`;
-  const dir = path.join(process.cwd(), "public", "uploads");
-  await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, filename), Buffer.from(await file.arrayBuffer()));
-  return `/uploads/${filename}`;
+async function saveUploadedPhoto(
+  file: FormDataEntryValue | null,
+  nama: string,
+): Promise<string> {
+  if (!(file instanceof File) || file.size === 0) return ""
+  if (!file.type.startsWith("image/") || file.size > MAX_PHOTO_BYTES) return ""
+  const ext =
+    (file.name.split(".").pop() || "jpg")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "") || "jpg"
+  const filename = `${slugify(nama) || "tempat"}-${Date.now().toString(36)}.${ext}`
+  const dir = path.join(process.cwd(), "public", "uploads")
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(
+    path.join(dir, filename),
+    Buffer.from(await file.arrayBuffer()),
+  )
+  return `/uploads/${filename}`
 }
 
 async function deleteLocalUpload(fotoUrl?: string): Promise<void> {
-  if (!fotoUrl?.startsWith("/uploads/")) return;
+  if (!fotoUrl?.startsWith("/uploads/")) return
   try {
-    await fs.unlink(path.join(process.cwd(), "public", fotoUrl));
+    await fs.unlink(path.join(process.cwd(), "public", fotoUrl))
   } catch {
     // sudah tidak ada, abaikan
   }
 }
 
 export async function createPlaceAction(formData: FormData) {
-  const base = inputFromForm(formData);
-  const uploaded = await saveUploadedPhoto(formData.get("foto"), base.nama);
-  const cleared = str(formData, "fotoDihapus") === "1";
+  const base = inputFromForm(formData)
+  const uploaded = await saveUploadedPhoto(formData.get("foto"), base.nama)
+  const cleared = str(formData, "fotoDihapus") === "1"
   const input = await enrichInput(
-    uploaded ? { ...base, fotoUrl: uploaded } : cleared ? { ...base, fotoUrl: "" } : base,
-    !cleared
-  );
-  if (!input.nama) return;
-  await createPlace(input);
-  revalidatePath("/");
+    uploaded
+      ? { ...base, fotoUrl: uploaded }
+      : cleared
+        ? { ...base, fotoUrl: "" }
+        : base,
+    !cleared,
+  )
+  if (!input.nama) return
+  await createPlace(input)
+  revalidatePath("/")
 }
 
 export async function updatePlaceAction(id: string, formData: FormData) {
-  const base = inputFromForm(formData);
-  const uploaded = await saveUploadedPhoto(formData.get("foto"), base.nama);
-  const cleared = str(formData, "fotoDihapus") === "1";
+  const base = inputFromForm(formData)
+  const uploaded = await saveUploadedPhoto(formData.get("foto"), base.nama)
+  const cleared = str(formData, "fotoDihapus") === "1"
   const input = await enrichInput(
-    uploaded ? { ...base, fotoUrl: uploaded } : cleared ? { ...base, fotoUrl: "" } : base,
-    !cleared
-  );
-  if (!input.nama) return;
-  const existing = (await listPlaces()).find((p) => p.id === id);
-  await updatePlace(id, input);
+    uploaded
+      ? { ...base, fotoUrl: uploaded }
+      : cleared
+        ? { ...base, fotoUrl: "" }
+        : base,
+    !cleared,
+  )
+  if (!input.nama) return
+  const existing = (await listPlaces()).find((p) => p.id === id)
+  await updatePlace(id, input)
   if (existing && existing.fotoUrl && existing.fotoUrl !== input.fotoUrl) {
-    await deleteLocalUpload(existing.fotoUrl);
+    await deleteLocalUpload(existing.fotoUrl)
   }
-  revalidatePath("/");
+  revalidatePath("/")
 }
 
 export async function deletePlaceAction(id: string) {
-  const existing = (await listPlaces()).find((p) => p.id === id);
-  await deletePlace(id);
-  if (existing?.fotoUrl) await deleteLocalUpload(existing.fotoUrl);
-  revalidatePath("/");
+  const existing = (await listPlaces()).find((p) => p.id === id)
+  await deletePlace(id)
+  if (existing?.fotoUrl) await deleteLocalUpload(existing.fotoUrl)
+  revalidatePath("/")
 }
 
 export async function updateCoupleNameAction(formData: FormData) {
-  const name = str(formData, "coupleName").slice(0, 40);
-  if (!name) return;
-  await saveCoupleName(name);
-  revalidatePath("/", "layout");
-  revalidatePath("/settings");
+  const name = str(formData, "coupleName").slice(0, 40)
+  if (!name) return
+  await saveCoupleName(name)
+  revalidatePath("/", "layout")
+  revalidatePath("/settings")
 }
 
 function normalizePengusul(value: string): string {
-  const v = value.trim();
-  const low = v.toLowerCase();
-  if (low.includes("alysa") || low === "pasangan") return "Alysa";
-  if (low.includes("khis") || low === "aku") return "Khisan";
-  return v || "Khisan";
+  const v = value.trim()
+  const low = v.toLowerCase()
+  if (low.includes("alya") || low === "pasangan") return "Alya"
+  if (low.includes("khis") || low === "aku") return "Khisan"
+  return v || "Khisan"
 }
 
 function cell(row: Record<string, unknown>, ...names: string[]): string {
   for (const name of names) {
-    const key = Object.keys(row).find((k) => k.trim().toLowerCase() === name.toLowerCase());
-    if (key && String(row[key]).trim() !== "") return String(row[key]).trim();
+    const key = Object.keys(row).find(
+      (k) => k.trim().toLowerCase() === name.toLowerCase(),
+    )
+    if (key && String(row[key]).trim() !== "") return String(row[key]).trim()
   }
-  return "";
+  return ""
 }
 
-async function importRows(rows: Record<string, unknown>[], hyperlinks?: Map<number, string>): Promise<Place[]> {
-  const places: Place[] = [];
+async function importRows(
+  rows: Record<string, unknown>[],
+  hyperlinks?: Map<number, string>,
+): Promise<Place[]> {
+  const places: Place[] = []
   for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    const nama = cell(row, "Nama Tempat", "Nama", "Tempat");
-    if (!nama) continue;
-    const rawMaps = hyperlinks?.get(i) || cell(row, "Maps Tempat", "Maps", "Google Maps", "Link Maps");
+    const row = rows[i]
+    const nama = cell(row, "Nama Tempat", "Nama", "Tempat")
+    if (!nama) continue
+    const rawMaps =
+      hyperlinks?.get(i) ||
+      cell(row, "Maps Tempat", "Maps", "Google Maps", "Link Maps")
     const link = rawMaps
       ? await resolveMapsLink(rawMaps)
-      : { coords: null, finalUrl: rawMaps };
+      : { coords: null, finalUrl: rawMaps }
     const mapsUrl = /^https?:\/\//i.test(rawMaps)
       ? rawMaps
       : rawMaps
         ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rawMaps)}`
-        : "";
-    const coords = link.coords;
-    const slugName = queryTextFromMapsUrl(link.finalUrl) || queryTextFromMapsUrl(mapsUrl) || rawMaps;
-    let kota = cell(row, "Kota", "Daerah");
-    let negara = cell(row, "Negara");
+        : ""
+    const coords = link.coords
+    const slugName =
+      queryTextFromMapsUrl(link.finalUrl) ||
+      queryTextFromMapsUrl(mapsUrl) ||
+      rawMaps
+    let kota = cell(row, "Kota", "Daerah")
+    let negara = cell(row, "Negara")
     if (coords && (!kota || !negara)) {
-      const geo = await reverseGeocode(coords.lat, coords.lng);
-      if (!kota) kota = geo.kota;
-      if (!negara) negara = geo.negara;
+      const geo = await reverseGeocode(coords.lat, coords.lng)
+      if (!kota) kota = geo.kota
+      if (!negara) negara = geo.negara
     }
-    const progressRaw = cell(row, "Progress", "Status");
-    const ratingRaw = cell(row, "Rating");
-    const noRaw = parseInt(cell(row, "No"), 10);
-    const fotoUrl = await fetchPlacePhoto([slugName, nama]);
+    const progressRaw = cell(row, "Progress", "Status")
+    const ratingRaw = cell(row, "Rating")
+    const noRaw = parseInt(cell(row, "No"), 10)
+    const fotoUrl = await fetchPlacePhoto([slugName, nama])
     places.push({
       id: `${slugify(nama) || "tempat"}-${i + 1}`,
       urutan: Number.isFinite(noRaw) ? noRaw * 10 : (i + 1) * 10,
@@ -416,74 +519,135 @@ async function importRows(rows: Record<string, unknown>[], hyperlinks?: Map<numb
       lat: coords?.lat ?? null,
       lng: coords?.lng ?? null,
       mapsUrl,
-      pengusul: normalizePengusul(cell(row, "Pemilih Tempat", "Pemilih", "Pengusul")),
+      pengusul: normalizePengusul(
+        cell(row, "Pemilih Tempat", "Pemilih", "Pengusul"),
+      ),
       status: STATUS_FROM_SHEET[progressRaw.toLowerCase()] ?? "wishlist",
-      rating: ratingRaw && !Number.isNaN(Number(ratingRaw)) ? Number(ratingRaw) : null,
+      rating:
+        ratingRaw && !Number.isNaN(Number(ratingRaw))
+          ? Number(ratingRaw)
+          : null,
       catatan: cell(row, "Catatan"),
       fotoUrl,
-      createdAt: new Date(Date.now() - (rows.length - i) * 86400000).toISOString(),
-    });
+      createdAt: new Date(
+        Date.now() - (rows.length - i) * 86400000,
+      ).toISOString(),
+    })
   }
-  return places;
+  return places
 }
 
 /** Peta baris -> target hyperlink sel kolom Maps (display text saja yang terbaca sheet_to_json). */
 function mapsHyperlinksByRow(ws: WorkSheet): Map<number, string> {
-  const map = new Map<number, string>();
-  const ref = ws["!ref"];
-  if (!ref) return map;
-  const range = xlsxUtils.decode_range(ref);
-  let col = -1;
+  const map = new Map<number, string>()
+  const ref = ws["!ref"]
+  if (!ref) return map
+  const range = xlsxUtils.decode_range(ref)
+  let col = -1
   for (let c = range.s.c; c <= range.e.c; c++) {
-    const cell = ws[xlsxUtils.encode_cell({ r: range.s.r, c })] as { v?: unknown } | undefined;
-    const v = String(cell?.v ?? "").trim().toLowerCase();
+    const cell = ws[xlsxUtils.encode_cell({ r: range.s.r, c })] as
+      | { v?: unknown }
+      | undefined
+    const v = String(cell?.v ?? "")
+      .trim()
+      .toLowerCase()
     if (["maps tempat", "maps", "google maps", "link maps"].includes(v)) {
-      col = c;
-      break;
+      col = c
+      break
     }
   }
-  if (col < 0) return map;
+  if (col < 0) return map
   for (let r = range.s.r + 1; r <= range.e.r; r++) {
-    const cell = ws[xlsxUtils.encode_cell({ r, c: col })] as { l?: { Target?: string } } | undefined;
-    const target = cell?.l?.Target?.trim();
-    if (target) map.set(r - range.s.r - 1, target);
+    const cell = ws[xlsxUtils.encode_cell({ r, c: col })] as
+      | { l?: { Target?: string } }
+      | undefined
+    const target = cell?.l?.Target?.trim()
+    if (target) map.set(r - range.s.r - 1, target)
   }
-  return map;
+  return map
 }
 
 export async function importSpreadsheetAction(formData: FormData) {
-  const file = formData.get("sheetFile");
-  if (!(file instanceof File) || file.size === 0 || file.size > 10 * 1024 * 1024) return;
-  const wb = xlsxRead(Buffer.from(await file.arrayBuffer()), { type: "buffer" });
-  const ws = wb.Sheets[wb.SheetNames[0]];
-  if (!ws) return;
-  const rows = xlsxUtils.sheet_to_json(ws, { defval: "" }) as Record<string, unknown>[];
-  const hyperlinks = mapsHyperlinksByRow(ws);
-  const places = await importRows(rows, hyperlinks);
-  if (places.length === 0) return;
-  await replaceAllPlaces(places);
-  revalidatePath("/", "layout");
-  revalidatePath("/settings");
+  const file = formData.get("sheetFile")
+  if (
+    !(file instanceof File) ||
+    file.size === 0 ||
+    file.size > 10 * 1024 * 1024
+  )
+    return
+  const wb = xlsxRead(Buffer.from(await file.arrayBuffer()), { type: "buffer" })
+  const ws = wb.Sheets[wb.SheetNames[0]]
+  if (!ws) return
+  const rows = xlsxUtils.sheet_to_json(ws, { defval: "" }) as Record<
+    string,
+    unknown
+  >[]
+  const hyperlinks = mapsHyperlinksByRow(ws)
+  const places = await importRows(rows, hyperlinks)
+  if (places.length === 0) return
+  await replaceAllPlaces(places)
+  revalidatePath("/", "layout")
+  revalidatePath("/settings")
 }
 
 export async function deleteManyAction(ids: string[]) {
-  if (!ids?.length) return;
-  const places = await listPlaces();
-  const removed = places.filter((p) => ids.includes(p.id));
-  await replaceAllPlaces(places.filter((p) => !ids.includes(p.id)));
+  if (!ids?.length) return
+  const places = await listPlaces()
+  const removed = places.filter((p) => ids.includes(p.id))
+  await replaceAllPlaces(places.filter((p) => !ids.includes(p.id)))
   for (const p of removed) {
-    if (p.fotoUrl) await deleteLocalUpload(p.fotoUrl);
+    if (p.fotoUrl) await deleteLocalUpload(p.fotoUrl)
   }
-  revalidatePath("/", "layout");
-  revalidatePath("/kelola");
+  revalidatePath("/", "layout")
+  revalidatePath("/kelola")
 }
 
 export async function deleteAllAction() {
-  const places = await listPlaces();
-  await replaceAllPlaces([]);
+  const places = await listPlaces()
+  await replaceAllPlaces([])
   for (const p of places) {
-    if (p.fotoUrl) await deleteLocalUpload(p.fotoUrl);
+    if (p.fotoUrl) await deleteLocalUpload(p.fotoUrl)
   }
+  revalidatePath("/", "layout")
+  revalidatePath("/kelola")
+}
+
+export async function createPlaceFromSuggestion(input: {
+  nama: string;
+  kota?: string;
+  negara?: string;
+  catatan?: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const nama = (input?.nama ?? "").trim().slice(0, 120);
+  if (!nama) return { ok: false, error: "Nama tempat kosong." };
+  const kotaIn = (input?.kota ?? "").trim().slice(0, 80);
+  const negaraIn = (input?.negara ?? "").trim().slice(0, 80);
+  const catatanIn = (input?.catatan ?? "").trim().slice(0, 300);
+  let lat: number | null = null;
+  let lng: number | null = null;
+  const query = `${nama} ${kotaIn}`.trim();
+  if (query) {
+    const hit = await geocodeByText(query);
+    if (hit) {
+      lat = hit.lat;
+      lng = hit.lng;
+    }
+  }
+  const base: PlaceInput = {
+    nama,
+    kota: kotaIn,
+    negara: negaraIn,
+    lat,
+    lng,
+    mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query || nama)}`,
+    pengusul: "Khisan",
+    status: "wishlist",
+    rating: null,
+    catatan: catatanIn ? `Saran AI: ${catatanIn}` : "Saran AI",
+    fotoUrl: undefined,
+  };
+  const enriched = await enrichInput(base);
+  await createPlace(enriched);
   revalidatePath("/", "layout");
-  revalidatePath("/kelola");
+  return { ok: true };
 }

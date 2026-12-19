@@ -32,3 +32,22 @@ Header yang dipetakan persis seperti sheet kamu: `No, Nama Tempat, Maps Tempat, 
 - [ ] Migrasi store dari JSON lokal ke **Supabase/Postgres** + deploy Vercel
 - [ ] Login Google + allowlist dua email (CRUD hanya untuk berdua; publik hanya melihat)
 - [ ] AI chat scoped rekomendasi tempat (tool-only, grounding dari data, rate-limit harian + auto-block)
+
+## AI Chat (Fase AI)
+
+Widget chat publik di kanan bawah. Server hanya menjawab soal tempat yang ada di
+daftar (grounding dari `data/places.json`), pertanyaan di luar tema ditolak
+template, dan pengunjung anonim dibatasi 30 pesan/hari per IP (burst 10/menit
+kena jeda 60 detik; kuota harian habis terkunci sampai reset tengah malam UTC).
+Token bypass opsional untuk kalian berdua lewat `AI_CHAT_BYPASS_TOKEN`.
+
+Konfigurasi lewat environment server (lihat `.env.example`):
+
+```bash
+# contoh: FreeLLMAPI lokal (server yang sama dengan OpenCode kamu)
+AI_BASE_URL=http://localhost:3001/v1
+AI_API_KEY=<key-freellmapi-kamu>
+AI_MODEL=auto
+```
+
+Tanpa `AI_API_KEY`, endpoint chat membalas 503 — UI tetap tampil.

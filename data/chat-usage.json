@@ -1,0 +1,79 @@
+{
+  "631f08140b24b727": {
+    "day": "2026-12-19",
+    "count": 1,
+    "blockedUntil": 0,
+    "minuteStart": 1797652080000,
+    "minuteCount": 1
+  },
+  "16306f61c07cc133": {
+    "day": "2026-12-19",
+    "count": 1,
+    "blockedUntil": 0,
+    "minuteStart": 1797652080000,
+    "minuteCount": 1
+  },
+  "a9fcca236a6b9f61": {
+    "day": "2026-12-19",
+    "count": 11,
+    "blockedUntil": 1797652188396,
+    "minuteStart": 1797652080000,
+    "minuteCount": 11
+  },
+  "89d523ed9039790f": {
+    "day": "2026-12-19",
+    "count": 1,
+    "blockedUntil": 0,
+    "minuteStart": 1797652140000,
+    "minuteCount": 1
+  },
+  "9ec158a17a98fe09": {
+    "day": "2026-12-19",
+    "count": 1,
+    "blockedUntil": 0,
+    "minuteStart": 1797652140000,
+    "minuteCount": 1
+  },
+  "3e48ef9d22e096da": {
+    "day": "2026-12-19",
+    "count": 16,
+    "blockedUntil": 0,
+    "minuteStart": 1797656100000,
+    "minuteCount": 2
+  },
+  "18713e80aa0ae705": {
+    "day": "2026-12-19",
+    "count": 1,
+    "blockedUntil": 0,
+    "minuteStart": 1797653700000,
+    "minuteCount": 1
+  },
+  "8e84592a1e015927": {
+    "day": "2026-12-19",
+    "count": 1,
+    "blockedUntil": 0,
+    "minuteStart": 1797653820000,
+    "minuteCount": 1
+  },
+  "841e85db3408d400": {
+    "day": "2026-12-19",
+    "count": 1,
+    "blockedUntil": 0,
+    "minuteStart": 1797653820000,
+    "minuteCount": 1
+  },
+  "17af1cf3d1b5332c": {
+    "day": "2026-12-19",
+    "count": 1,
+    "blockedUntil": 0,
+    "minuteStart": 1797653820000,
+    "minuteCount": 1
+  },
+  "67d3bedc0ece08d5": {
+    "day": "2026-12-19",
+    "count": 1,
+    "blockedUntil": 0,
+    "minuteStart": 1797653880000,
+    "minuteCount": 1
+  }
+}
