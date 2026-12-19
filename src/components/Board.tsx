@@ -113,19 +113,21 @@ export default function Board({
   return (
     <div>
       {/* Toolbar: sort + tambah */}
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 sm:justify-end">
         <div className="ml-auto flex items-center gap-2.5">
-          {canEdit && (<button
-            type="button"
-            onClick={() => {
-              setEditing(null)
-              setFormOpen(true)
-            }}
-            className="rounded-full bg-on-surface px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
-          >
-            + Tambah Tempat
-          </button>)}
-          <label className="flex items-center gap-1 text-sm text-on-surface-variant">
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(null)
+                setFormOpen(true)
+              }}
+              className="shrink-0 whitespace-nowrap rounded-full bg-on-surface px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
+            >
+              + Tambah Tempat
+            </button>
+          )}
+          <label className="flex shrink-0 items-center gap-1 text-sm text-on-surface-variant">
             <select
               value={sort}
               onChange={(e) => handleSort(e.target.value)}
@@ -176,16 +178,18 @@ export default function Board({
             Coba ubah filter, atau tambahkan wishlist baru — link Google
             Maps-nya boleh ditempel langsung.
           </p>
-          {canEdit && (<button
-            type="button"
-            onClick={() => {
-              setEditing(null)
-              setFormOpen(true)
-            }}
-            className="mt-5 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
-          >
-            + Tambah Tempat
-          </button>)}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(null)
+                setFormOpen(true)
+              }}
+              className="mt-5 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+            >
+              + Tambah Tempat
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-6 flex flex-col gap-6 xl:flex-row xl:items-start">
@@ -217,7 +221,8 @@ export default function Board({
       </section>
 
       {detail && (
-        <PlaceDetail canEdit={canEdit}
+        <PlaceDetail
+          canEdit={canEdit}
           place={places.find((p) => p.id === detail.id) ?? detail}
           onClose={() => setDetail(null)}
           onEdit={(p) => {

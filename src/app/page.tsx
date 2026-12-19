@@ -93,7 +93,13 @@ export default async function HomePage({
   if (totalPages <= 7) {
     for (let n = 1; n <= totalPages; n++) pageNums.push(n)
   } else {
-    const shown = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1])
+    const shown = new Set([
+      1,
+      totalPages,
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+    ])
     let last = 0
     for (let n = 1; n <= totalPages; n++) {
       if (!shown.has(n)) continue
@@ -170,18 +176,18 @@ export default async function HomePage({
             All the places you dream of visiting.
           </p>
 
-          <div className="mt-7 inline-flex max-w-full flex-wrap items-center rounded-full bg-white/85 py-2.5 pl-3 pr-2 shadow-sm backdrop-blur">
+          <div className="mt-7 grid w-full grid-cols-2 gap-3 rounded-2xl bg-white/85 p-3 shadow-sm backdrop-blur sm:inline-flex sm:w-auto sm:flex-nowrap sm:items-center sm:gap-0 sm:rounded-full sm:pl-3 sm:pr-2">
             {stats.map((s, i) => (
               <div
                 key={s.label}
                 className={
                   i > 0
-                    ? "flex items-center border-l border-border"
+                    ? "flex items-center sm:border-l sm:border-border"
                     : "flex items-center"
                 }
               >
-                <div className="flex items-center gap-2.5 px-4">
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary-light text-primary-dark">
+                <div className="flex items-center gap-2.5 sm:px-4">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary-light text-primary-dark">
                     <StatIcon d={s.icon} filled={s.filled} />
                   </span>
                   <span className="leading-tight">
@@ -206,7 +212,12 @@ export default async function HomePage({
           </div>
         }
       >
-        <Board places={paged} mapPlaces={filtered} totalItems={filtered.length} canEdit={canEdit} />
+        <Board
+          places={paged}
+          mapPlaces={filtered}
+          totalItems={filtered.length}
+          canEdit={canEdit}
+        />
       </Suspense>
 
       {totalPages > 1 && (
