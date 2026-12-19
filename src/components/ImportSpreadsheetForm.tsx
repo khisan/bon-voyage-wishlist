@@ -1,26 +1,30 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { importSpreadsheetAction } from "@/lib/actions";
+import { useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
+import { importSpreadsheetAction } from "@/lib/actions"
 
 export default function ImportSpreadsheetForm() {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [fileName, setFileName] = useState("");
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const [fileName, setFileName] = useState("")
 
-  async function handleSubmit(formData: FormData) {
-    setBusy(true);
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const formData = new FormData(e.currentTarget)
+    setBusy(true)
     try {
-      await importSpreadsheetAction(formData);
-      router.refresh();
+      await importSpreadsheetAction(formData)
+      router.refresh()
+    } catch {
+      // biarkan pengguna mencoba lagi; status sibuk direset di finally
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
   }
 
   return (
-    <form action={handleSubmit} className="mt-3">
+    <form onSubmit={handleSubmit} className="mt-3">
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="file"
@@ -29,7 +33,7 @@ export default function ImportSpreadsheetForm() {
           required
           disabled={busy}
           onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
-          className="min-w-[240px] flex-1 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-primary-light file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-dark disabled:opacity-60"
+          className="cursor-pointer min-w-[240px] flex-1 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-primary-light file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-dark disabled:opacity-60"
         />
         <button
           type="submit"
@@ -46,8 +50,20 @@ export default function ImportSpreadsheetForm() {
               fill="none"
               aria-hidden
             >
-              <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
-              <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+              <circle
+                cx="12"
+                cy="12"
+                r="9"
+                stroke="currentColor"
+                strokeOpacity="0.3"
+                strokeWidth="3"
+              />
+              <path
+                d="M21 12a9 9 0 0 0-9-9"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
             </svg>
           )}
           {busy ? "Mengimport…" : "Import Spreadsheet"}
@@ -55,7 +71,9 @@ export default function ImportSpreadsheetForm() {
       </div>
 
       {fileName && !busy && (
-        <p className="mt-2 text-xs text-on-surface-variant">File dipilih: {fileName}</p>
+        <p className="mt-2 text-xs text-on-surface-variant">
+          File dipilih: {fileName}
+        </p>
       )}
 
       {busy && (
@@ -67,12 +85,15 @@ export default function ImportSpreadsheetForm() {
           >
             <div className="import-progress h-full w-1/3 rounded-full bg-primary" />
           </div>
-          <p className="mt-2 text-xs text-on-surface-variant" aria-live="polite">
-            Mengambil koordinat, kota, negara, dan foto dari setiap link Google Maps… jangan
-            tutup halaman ini.
+          <p
+            className="mt-2 text-xs text-on-surface-variant"
+            aria-live="polite"
+          >
+            Mengambil koordinat, kota, negara, dan foto dari setiap link Google
+            Maps… jangan tutup halaman ini.
           </p>
         </>
       )}
     </form>
-  );
+  )
 }

@@ -54,17 +54,28 @@ function queryTextFromMapsUrl(url: string): string {
   return "";
 }
 
-async function geocodeByText(text: string): Promise<{ lat: number; lng: number } | null> {
+let lastNominatimAt = 0;
+
+/** Semua panggilan Nominatim wajib berjarak >= 1,1 detik (kebijakan layanannya). */
+async function nominatimFetch(url: URL): Promise<Response> {
+  const wait = Math.max(0, 1100 - (Date.now() - lastNominatimAt));
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastNominatimAt = Date.now();
+  return fetch(url, {
+    headers: { "User-Agent": "BonVoyage/0.1 (couple travel wishlist)" },
+  });
+}
+
+async function geocodeSearch(q: string, countrycodes?: string): Promise<{ lat: number; lng: number } | null> {
   try {
     const u = new URL("https://nominatim.openstreetmap.org/search");
     u.searchParams.set("format", "jsonv2");
     u.searchParams.set("limit", "1");
-    u.searchParams.set("q", text);
+    u.searchParams.set("q", q);
     u.searchParams.set("accept-language", "id");
     u.searchParams.set("addressdetails", "1");
-    const res = await fetch(u, {
-      headers: { "User-Agent": "BonVoyage/0.1 (couple travel wishlist)" },
-    });
+    if (countrycodes) u.searchParams.set("countrycodes", countrycodes);
+    const res = await nominatimFetch(u);
     if (!res.ok) return null;
     const j = (await res.json()) as Array<{ lat: string; lon: string }>;
     if (!j?.[0]) return null;
@@ -74,6 +85,21 @@ async function geocodeByText(text: string): Promise<{ lat: number; lng: number }
   } catch {
     return null;
   }
+}
+
+async function geocodeByText(text: string): Promise<{ lat: number; lng: number } | null> {
+  const cleaned = text.replace(/[.,]/g, "").replace(/\s+/g, " ").trim();
+  const attempts: Array<{ q: string; cc?: string }> = [
+    { q: text, cc: "id" },
+    ...(cleaned && cleaned !== text ? [{ q: cleaned, cc: "id" as string }] : []),
+    { q: text },
+    ...(cleaned && cleaned !== text ? [{ q: cleaned }] : []),
+  ];
+  for (const a of attempts) {
+    const hit = await geocodeSearch(a.q, a.cc);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 /**
@@ -190,25 +216,41 @@ async function fetchPlacePhoto(names: Array<string | undefined>): Promise<string
 
 /** Reverse geocode (OpenStreetMap/Nominatim, gratis) -> kota + negara. Best effort. */
 async function reverseGeocode(lat: number, lng: number): Promise<{ kota: string; negara: string }> {
+  // 1) Nominatim (OpenStreetMap)
   try {
     const u = new URL("https://nominatim.openstreetmap.org/reverse");
     u.searchParams.set("format", "jsonv2");
     u.searchParams.set("lat", String(lat));
     u.searchParams.set("lon", String(lng));
     u.searchParams.set("accept-language", "id");
+    const res = await nominatimFetch(u);
+    if (res.ok) {
+      const j = (await res.json()) as { address?: Record<string, string> };
+      const a = j.address ?? {};
+      const kota = a.city || a.town || a.village || a.municipality || a.county || a.state || "";
+      const negara = a.country || "";
+      if (kota || negara) return { kota, negara };
+    }
+  } catch {
+    // lanjut ke fallback di bawah
+  }
+  // 2) BigDataCloud reverse-geocode gratis tanpa API key (fallback saat Nominatim menolak)
+  try {
+    const u = new URL("https://api.bigdatacloud.net/data/reverse-geocode-client");
+    u.searchParams.set("latitude", String(lat));
+    u.searchParams.set("longitude", String(lng));
+    u.searchParams.set("localityLanguage", "id");
     const res = await fetch(u, {
       headers: { "User-Agent": "BonVoyage/0.1 (couple travel wishlist)" },
     });
-    if (!res.ok) return { kota: "", negara: "" };
-    const j = (await res.json()) as { address?: Record<string, string> };
-    const a = j.address ?? {};
-    return {
-      kota: a.city || a.town || a.village || a.municipality || a.county || a.state || "",
-      negara: a.country || "",
-    };
+    if (res.ok) {
+      const j = (await res.json()) as { city?: string; locality?: string; countryName?: string };
+      return { kota: j.city || j.locality || "", negara: j.countryName || "" };
+    }
   } catch {
-    return { kota: "", negara: "" };
+    // abaikan, hasil kosong
   }
+  return { kota: "", negara: "" };
 }
 
 /** Dipanggil form saat URL Maps ditempel/diubah: resolve link + geocode. */
