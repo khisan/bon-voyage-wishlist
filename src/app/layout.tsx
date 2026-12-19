@@ -5,6 +5,7 @@ import "./globals.css";
 import Sidebar from "@/components/Sidebar";
 import HeaderBar from "@/components/HeaderBar";
 import ChatWidget from "@/components/ChatWidget";
+import MobileNav from "@/components/MobileNav";
 import { getSettings } from "@/lib/settings";
 
 const raleway = Raleway({
@@ -37,9 +38,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Suspense fallback={null}>
               <HeaderBar coupleName={settings.coupleName} />
             </Suspense>
-            <main className="px-5 pb-10 pt-2 lg:px-8">{children}</main>
+            <main className="px-5 pb-28 pt-2 lg:px-8 lg:pb-10">{children}</main>
           </div>
         </div>
+        <MobileNav />
         <ChatWidget />
       </body>
     </html>

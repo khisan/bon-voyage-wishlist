@@ -64,7 +64,8 @@ export default function HeaderBar({ coupleName = "Kita Berdua" }: { coupleName?:
         </span>
       </div>
 
-      <div className="relative mx-auto w-full max-w-xl flex-1 sm:flex-none sm:basis-[430px]">
+      {pathname === "/" && (
+      <div className="relative mx-auto min-w-0 w-full max-w-xl flex-1 sm:flex-none sm:basis-[430px]">
         <svg
           className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant"
           width="18"
@@ -85,6 +86,7 @@ export default function HeaderBar({ coupleName = "Kita Berdua" }: { coupleName?:
           className="w-full rounded-full border border-border bg-surface py-3 pl-11 pr-4 text-sm shadow-sm outline-none transition placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-2 focus:ring-primary/25"
         />
       </div>
+      )}
 
       {/* <button
         type="button"
@@ -110,7 +112,7 @@ export default function HeaderBar({ coupleName = "Kita Berdua" }: { coupleName?:
 
       <button
         type="button"
-        className="flex shrink-0 items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-3 shadow-sm transition hover:shadow-card"
+        className={`flex shrink-0 items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-3 shadow-sm transition hover:shadow-card ${pathname === "/" ? "" : "ml-auto"}`}
       >
         <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-primary to-primary-dark font-display text-sm font-bold text-white">
           {initial}

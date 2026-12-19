@@ -110,7 +110,9 @@ export default function Sidebar() {
         <nav className="mt-6 space-y-1.5 px-4">
           {NAV.map((item) => {
             const active =
-              item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href)
+              item.href === "/"
+                ? pathname === "/"
+                : pathname?.startsWith(item.href)
             const cls =
               (active
                 ? "bg-primary-light font-medium text-primary-dark"
@@ -136,7 +138,7 @@ export default function Sidebar() {
           src="/images/assets/sidebar-img.png"
           alt=""
           aria-hidden
-          className="pointer-events-none absolute bottom-16 left-0 w-full select-none rounded-[30px]"
+          className="pointer-events-none absolute bottom-16 mb-3 left-0 w-full select-none rounded-[30px]"
         />
 
         <div className="mt-auto py-3 px-4 pb-5">

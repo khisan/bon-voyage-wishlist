@@ -146,7 +146,7 @@ export default function ChatWidget() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-on-surface px-5 py-3.5 font-display text-[15px] font-bold text-white shadow-soft transition hover:opacity-90 border-rose-100"
+        className="fixed bottom-24 right-5 z-40 flex items-center gap-2 lg:bottom-5 rounded-full bg-on-surface px-5 py-3.5 font-display text-[15px] font-bold text-white shadow-soft transition hover:opacity-90 border-rose-100"
       >
         <ChatIcon />
         Tanya AI
@@ -155,7 +155,7 @@ export default function ChatWidget() {
       {open && (
         <section
           aria-label="Chat asisten wishlist"
-          className="fixed bottom-24 right-5 z-40 flex h-[min(560px,calc(100dvh-8rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[24px] border border-border bg-surface shadow-soft"
+          className="fixed inset-x-4 bottom-40 z-40 flex h-[min(560px,calc(100dvh-13rem))] flex-col overflow-hidden rounded-[24px] border border-border bg-surface shadow-soft lg:inset-x-auto lg:bottom-24 lg:right-5 lg:h-[min(560px,calc(100dvh-8rem))] lg:w-[400px]"
         >
           <div className="flex items-center justify-between bg-gradient-to-r from-primary to-primary-dark px-5 py-4 text-white">
             <div>

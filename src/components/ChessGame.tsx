@@ -197,7 +197,7 @@ export default function ChessGame() {
             {name}
             <span className="ml-2 text-xs font-medium text-on-surface-variant">{colorLabel}</span>
           </p>
-          <p className="min-h-[18px] text-[15px] leading-tight text-on-surface-variant" aria-label={`Menangkap: ${captured.join(", ") || "tidak ada"}`}>
+          <p className="min-h-[18px] max-w-[180px] truncate text-[15px] leading-tight text-on-surface-variant sm:max-w-none" aria-label={`Menangkap: ${captured.join(", ") || "tidak ada"}`}>
             {captured.map((t, i) => (
               <span key={i}>{capturedGlyphs[t]}</span>
             ))}
@@ -244,7 +244,7 @@ export default function ChessGame() {
                   type="button"
                   onClick={() => onSquareClick(square)}
                   aria-label={`Petak ${square}${piece ? ` berisi ${piece.type}` : ""}`}
-                  className={`relative flex aspect-square items-center justify-center select-none ${
+                  className={`relative flex aspect-square items-center justify-center touch-manipulation select-none ${
                     isDark ? "bg-[#F5A97F]" : "bg-[#FFF6F1]"
                   }`}
                 >
