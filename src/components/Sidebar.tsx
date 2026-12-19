@@ -35,6 +35,26 @@ const NAV = [
     ),
   },
   {
+    label: "Kelola Tempat",
+    href: "/kelola",
+    icon: (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <rect x="5" y="4" width="14" height="18" rx="2" />
+        <path d="M9 4a3 3 0 0 1 6 0" />
+        <path d="M9 10h6M9 14h6M9 18h4" />
+      </svg>
+    ),
+  },
+  {
     label: "Settings",
     href: "/settings",
     icon: (

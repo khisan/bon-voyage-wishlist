@@ -52,7 +52,13 @@ export default function HeaderBar({ coupleName = "Kita Berdua" }: { coupleName?:
             <circle cx="17" cy="17" r="3.2" fill="#FFF3EC" />
           </svg>
         </span>
-        <span className="font-medium text-on-surface">{pathname?.startsWith("/settings") ? "Settings" : "Wishlist"}</span>
+        <span className="font-medium text-on-surface">
+          {pathname?.startsWith("/settings")
+            ? "Settings"
+            : pathname?.startsWith("/kelola")
+              ? "Kelola Tempat"
+              : "Wishlist"}
+        </span>
       </div>
 
       <div className="relative mx-auto w-full max-w-xl flex-1 sm:flex-none sm:basis-[430px]">

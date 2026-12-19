@@ -341,7 +341,11 @@ async function importRows(rows: Record<string, unknown>[]): Promise<Place[]> {
     const nama = cell(row, "Nama Tempat", "Nama", "Tempat");
     if (!nama) continue;
     const mapsUrl = cell(row, "Maps Tempat", "Maps", "Google Maps", "Link Maps");
-    const coords = mapsUrl ? await resolveCoordsFromUrl(mapsUrl) : null;
+    const link = mapsUrl
+      ? await resolveMapsLink(mapsUrl)
+      : { coords: null, finalUrl: mapsUrl };
+    const coords = link.coords;
+    const slugName = queryTextFromMapsUrl(link.finalUrl) || queryTextFromMapsUrl(mapsUrl);
     let kota = cell(row, "Kota", "Daerah");
     let negara = cell(row, "Negara");
     if (coords && (!kota || !negara)) {
@@ -352,6 +356,7 @@ async function importRows(rows: Record<string, unknown>[]): Promise<Place[]> {
     const progressRaw = cell(row, "Progress", "Status");
     const ratingRaw = cell(row, "Rating");
     const noRaw = parseInt(cell(row, "No"), 10);
+    const fotoUrl = await fetchPlacePhoto([slugName, nama]);
     places.push({
       id: `${slugify(nama) || "tempat"}-${i + 1}`,
       urutan: Number.isFinite(noRaw) ? noRaw * 10 : (i + 1) * 10,
@@ -365,7 +370,7 @@ async function importRows(rows: Record<string, unknown>[]): Promise<Place[]> {
       status: STATUS_FROM_SHEET[progressRaw.toLowerCase()] ?? "wishlist",
       rating: ratingRaw && !Number.isNaN(Number(ratingRaw)) ? Number(ratingRaw) : null,
       catatan: cell(row, "Catatan"),
-      fotoUrl: "",
+      fotoUrl,
       createdAt: new Date(Date.now() - (rows.length - i) * 86400000).toISOString(),
     });
   }
@@ -384,4 +389,26 @@ export async function importSpreadsheetAction(formData: FormData) {
   await replaceAllPlaces(places);
   revalidatePath("/", "layout");
   revalidatePath("/settings");
+}
+
+export async function deleteManyAction(ids: string[]) {
+  if (!ids?.length) return;
+  const places = await listPlaces();
+  const removed = places.filter((p) => ids.includes(p.id));
+  await replaceAllPlaces(places.filter((p) => !ids.includes(p.id)));
+  for (const p of removed) {
+    if (p.fotoUrl) await deleteLocalUpload(p.fotoUrl);
+  }
+  revalidatePath("/", "layout");
+  revalidatePath("/kelola");
+}
+
+export async function deleteAllAction() {
+  const places = await listPlaces();
+  await replaceAllPlaces([]);
+  for (const p of places) {
+    if (p.fotoUrl) await deleteLocalUpload(p.fotoUrl);
+  }
+  revalidatePath("/", "layout");
+  revalidatePath("/kelola");
 }
