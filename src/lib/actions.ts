@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { promises as fs } from "fs";
 import path from "path";
 import { parseCoordsFromMapsUrl } from "./gmaps";
-import { createPlace, deletePlace, listPlaces, slugify, updatePlace, type PlaceInput } from "./store";
-import { PENGUSUL_OPTIONS, type PlaceStatus } from "./types";
+import { createPlace, deletePlace, listPlaces, replaceAllPlaces, slugify, updatePlace, type PlaceInput } from "./store";
+import { PENGUSUL_OPTIONS, STATUS_FROM_SHEET, type Place, type PlaceStatus } from "./types";
+import { read as xlsxRead, utils as xlsxUtils } from "xlsx";
 import { saveCoupleName } from "./settings";
 
 function str(fd: FormData, key: string): string {
@@ -313,6 +314,74 @@ export async function updateCoupleNameAction(formData: FormData) {
   const name = str(formData, "coupleName").slice(0, 40);
   if (!name) return;
   await saveCoupleName(name);
+  revalidatePath("/", "layout");
+  revalidatePath("/settings");
+}
+
+function normalizePengusul(value: string): string {
+  const v = value.trim();
+  const low = v.toLowerCase();
+  if (low.includes("alysa") || low === "pasangan") return "Alysa";
+  if (low.includes("khis") || low === "aku") return "Khisan";
+  return v || "Khisan";
+}
+
+function cell(row: Record<string, unknown>, ...names: string[]): string {
+  for (const name of names) {
+    const key = Object.keys(row).find((k) => k.trim().toLowerCase() === name.toLowerCase());
+    if (key && String(row[key]).trim() !== "") return String(row[key]).trim();
+  }
+  return "";
+}
+
+async function importRows(rows: Record<string, unknown>[]): Promise<Place[]> {
+  const places: Place[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const nama = cell(row, "Nama Tempat", "Nama", "Tempat");
+    if (!nama) continue;
+    const mapsUrl = cell(row, "Maps Tempat", "Maps", "Google Maps", "Link Maps");
+    const coords = mapsUrl ? await resolveCoordsFromUrl(mapsUrl) : null;
+    let kota = cell(row, "Kota", "Daerah");
+    let negara = cell(row, "Negara");
+    if (coords && (!kota || !negara)) {
+      const geo = await reverseGeocode(coords.lat, coords.lng);
+      if (!kota) kota = geo.kota;
+      if (!negara) negara = geo.negara;
+    }
+    const progressRaw = cell(row, "Progress", "Status");
+    const ratingRaw = cell(row, "Rating");
+    const noRaw = parseInt(cell(row, "No"), 10);
+    places.push({
+      id: `${slugify(nama) || "tempat"}-${i + 1}`,
+      urutan: Number.isFinite(noRaw) ? noRaw * 10 : (i + 1) * 10,
+      nama,
+      kota,
+      negara,
+      lat: coords?.lat ?? null,
+      lng: coords?.lng ?? null,
+      mapsUrl,
+      pengusul: normalizePengusul(cell(row, "Pemilih Tempat", "Pemilih", "Pengusul")),
+      status: STATUS_FROM_SHEET[progressRaw.toLowerCase()] ?? "wishlist",
+      rating: ratingRaw && !Number.isNaN(Number(ratingRaw)) ? Number(ratingRaw) : null,
+      catatan: cell(row, "Catatan"),
+      fotoUrl: "",
+      createdAt: new Date(Date.now() - (rows.length - i) * 86400000).toISOString(),
+    });
+  }
+  return places;
+}
+
+export async function importSpreadsheetAction(formData: FormData) {
+  const file = formData.get("sheetFile");
+  if (!(file instanceof File) || file.size === 0 || file.size > 10 * 1024 * 1024) return;
+  const wb = xlsxRead(Buffer.from(await file.arrayBuffer()), { type: "buffer" });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  if (!ws) return;
+  const rows = xlsxUtils.sheet_to_json(ws, { defval: "" }) as Record<string, unknown>[];
+  const places = await importRows(rows);
+  if (places.length === 0) return;
+  await replaceAllPlaces(places);
   revalidatePath("/", "layout");
   revalidatePath("/settings");
 }

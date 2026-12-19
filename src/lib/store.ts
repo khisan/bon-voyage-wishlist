@@ -27,6 +27,10 @@ async function savePlaces(places: Place[]): Promise<void> {
   await fs.rename(tmp, DATA_FILE);
 }
 
+export async function replaceAllPlaces(places: Place[]): Promise<void> {
+  await savePlaces(places);
+}
+
 export function slugify(text: string): string {
   return text
     .toLowerCase()

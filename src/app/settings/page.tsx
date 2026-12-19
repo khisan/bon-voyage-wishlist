@@ -1,26 +1,28 @@
-import { updateCoupleNameAction } from "@/lib/actions";
-import { getSettings } from "@/lib/settings";
-import { listPlaces } from "@/lib/store";
-import { PENGUSUL_OPTIONS, STATUS_LABEL } from "@/lib/types";
+import { importSpreadsheetAction, updateCoupleNameAction } from "@/lib/actions"
+import { getSettings } from "@/lib/settings"
+import { listPlaces } from "@/lib/store"
+import { PENGUSUL_OPTIONS, STATUS_LABEL } from "@/lib/types"
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-dynamic"
 
 const inputCls =
-  "min-w-[220px] flex-1 rounded-full border border-border bg-surface px-4 py-3 text-sm outline-none transition placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-2 focus:ring-primary/25";
+  "min-w-[220px] flex-1 rounded-full border border-border bg-surface px-4 py-3 text-sm outline-none transition placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-2 focus:ring-primary/25"
 
 export default async function SettingsPage() {
-  const [settings, places] = await Promise.all([getSettings(), listPlaces()]);
+  const [settings, places] = await Promise.all([getSettings(), listPlaces()])
   const counts = {
     total: places.length,
     wishlist: places.filter((p) => p.status === "wishlist").length,
     planned: places.filter((p) => p.status === "planned").length,
     visited: places.filter((p) => p.status === "visited").length,
-  };
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pt-4">
       <div>
-        <h1 className="font-display text-4xl font-bold tracking-tight">Settings</h1>
+        <h1 className="font-display text-4xl font-bold tracking-tight">
+          Settings
+        </h1>
         <p className="mt-2 text-on-surface-variant">
           Atur profil berdua dan cadangan data Bon Voyage.
         </p>
@@ -32,7 +34,10 @@ export default async function SettingsPage() {
         <p className="mt-1 text-sm text-on-surface-variant">
           Nama ini tampil di header aplikasi.
         </p>
-        <form action={updateCoupleNameAction} className="mt-4 flex flex-wrap gap-3">
+        <form
+          action={updateCoupleNameAction}
+          className="mt-4 flex flex-wrap gap-3"
+        >
           <input
             name="coupleName"
             defaultValue={settings.coupleName}
@@ -49,7 +54,9 @@ export default async function SettingsPage() {
           </button>
         </form>
         <div className="mt-6">
-          <p className="text-sm font-medium text-on-surface-variant">Pemilih tempat (dropdown di form)</p>
+          <p className="text-sm font-medium text-on-surface-variant">
+            Pemilih tempat (dropdown di form)
+          </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {PENGUSUL_OPTIONS.map((name) => (
               <span
@@ -65,7 +72,9 @@ export default async function SettingsPage() {
 
       {/* Data & Cadangan */}
       <section className="rounded-[24px] bg-surface p-6 shadow-card sm:p-7">
-        <h2 className="font-display text-[22px] font-bold">Data &amp; Cadangan</h2>
+        <h2 className="font-display text-[22px] font-bold">
+          Data &amp; Cadangan
+        </h2>
         <p className="mt-1 text-sm text-on-surface-variant">
           Isi data saat ini:
         </p>
@@ -76,9 +85,14 @@ export default async function SettingsPage() {
             { label: STATUS_LABEL.planned, value: counts.planned },
             { label: STATUS_LABEL.visited, value: counts.visited },
           ].map((s) => (
-            <div key={s.label} className="rounded-2xl bg-background px-4 py-3 text-center">
+            <div
+              key={s.label}
+              className="rounded-2xl bg-background px-4 py-3 text-center"
+            >
               <p className="font-display text-2xl font-bold">{s.value}</p>
-              <p className="mt-0.5 text-xs text-on-surface-variant">{s.label}</p>
+              <p className="mt-0.5 text-xs text-on-surface-variant">
+                {s.label}
+              </p>
             </div>
           ))}
         </div>
@@ -98,21 +112,37 @@ export default async function SettingsPage() {
           </a>
         </div>
 
-        <h3 className="mt-7 font-display text-lg font-bold">Import spreadsheet</h3>
-        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-on-surface-variant">
-          <li>Di Google Sheets: **File → Download → CSV** (atau .xlsx).</li>
-          <li>Simpan file-nya di komputer ini.</li>
-          <li>Jalankan perintah ini dari folder proyek:</li>
-        </ol>
-        <pre className="mt-3 overflow-x-auto rounded-xl bg-background p-3.5 font-mono text-xs">
-          npm run import:sheet -- ~/Downloads/tempat-wishlist.xlsx
-        </pre>
+        <h3 className="mt-7 font-display text-lg font-bold">
+          Import spreadsheet
+        </h3>
+        <form
+          action={importSpreadsheetAction}
+          className="mt-3 flex flex-wrap items-center gap-3"
+        >
+          <input
+            type="file"
+            name="sheetFile"
+            accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+            required
+            className="cursor-pointer min-w-[240px] flex-1 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-primary-light file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-dark"
+          />
+          <button
+            type="submit"
+            className="rounded-full bg-on-surface px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
+          >
+            Import Spreadsheet
+          </button>
+        </form>
         <p className="mt-3 text-xs leading-relaxed text-on-surface-variant">
-          Import akan **menimpa** `data/places.json` (backup dulu file itu kalau perlu). Header yang
-          dipakai: No, Nama Tempat, Maps Tempat, Pemilih Tempat, Progress, Catatan — link Google Maps
-          di-resolve otomatis menjadi koordinat, kota, dan negara.
+          Pilih file .xlsx/.csv hasil **File → Download** dari Google Sheets.
+          Import akan **menimpa** seluruh data saat ini — export JSON dulu
+          sebagai cadangan. Header yang dipakai: No, Nama Tempat, Maps Tempat,
+          Pemilih Tempat, Progress, Catatan — link Google Maps di-resolve
+          otomatis menjadi koordinat, kota, dan negara. Cara terminal lama tetap
+          bisa:{" "}
+          <span className="font-mono">npm run import:sheet -- file.xlsx</span>
         </p>
       </section>
     </div>
-  );
+  )
 }
