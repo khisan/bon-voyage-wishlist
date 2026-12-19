@@ -6,6 +6,7 @@ import path from "path";
 import { parseCoordsFromMapsUrl } from "./gmaps";
 import { createPlace, deletePlace, listPlaces, slugify, updatePlace, type PlaceInput } from "./store";
 import { PENGUSUL_OPTIONS, type PlaceStatus } from "./types";
+import { saveCoupleName } from "./settings";
 
 function str(fd: FormData, key: string): string {
   return String(fd.get(key) ?? "").trim();
@@ -306,4 +307,12 @@ export async function deletePlaceAction(id: string) {
   await deletePlace(id);
   if (existing?.fotoUrl) await deleteLocalUpload(existing.fotoUrl);
   revalidatePath("/");
+}
+
+export async function updateCoupleNameAction(formData: FormData) {
+  const name = str(formData, "coupleName").slice(0, 40);
+  if (!name) return;
+  await saveCoupleName(name);
+  revalidatePath("/", "layout");
+  revalidatePath("/settings");
 }

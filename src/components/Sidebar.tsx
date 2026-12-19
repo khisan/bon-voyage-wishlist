@@ -63,21 +63,24 @@ export default function Sidebar() {
         </div>
 
         <nav className="mt-6 space-y-1.5 px-4">
-          {NAV.map((item) => (
-            <span
-              key={item.label}
-              aria-current={item.active ? "page" : undefined}
-              className={
-                (item.active
-                  ? "bg-primary-light font-medium text-primary-dark"
-                  : "text-on-surface-variant hover:bg-background hover:text-on-surface") +
-                " flex cursor-pointer select-none items-center gap-3 rounded-full px-4 py-3 transition"
-              }
-            >
-              {item.icon}
-              {item.label}
-            </span>
-          ))}
+          {NAV.map((item) => {
+            const cls =
+              (item.active
+                ? "bg-primary-light font-medium text-primary-dark"
+                : "text-on-surface-variant hover:bg-background hover:text-on-surface") +
+              " flex cursor-pointer select-none items-center gap-3 rounded-full px-4 py-3 transition"
+            return item.label === "Settings" ? (
+              <a key={item.label} href="/settings" className={cls}>
+                {item.icon}
+                {item.label}
+              </a>
+            ) : (
+              <span key={item.label} aria-current={item.active ? "page" : undefined} className={cls}>
+                {item.icon}
+                {item.label}
+              </span>
+            )
+          })}
         </nav>
 
         {/* Ilustrasi di atas menu Log out (PNG transparan dari folder assets) */}

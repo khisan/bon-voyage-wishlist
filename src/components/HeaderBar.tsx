@@ -1,10 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
-export default function HeaderBar() {
+export default function HeaderBar({ coupleName = "Kita Berdua" }: { coupleName?: string }) {
   const router = useRouter()
+  const pathname = usePathname()
+  const initial = (coupleName.trim()[0] ?? "K").toUpperCase()
   const searchParams = useSearchParams()
   const [q, setQ] = useState(searchParams.get("q") ?? "")
 
@@ -50,7 +52,7 @@ export default function HeaderBar() {
             <circle cx="17" cy="17" r="3.2" fill="#FFF3EC" />
           </svg>
         </span>
-        <span className="font-medium text-on-surface">Wishlist</span>
+        <span className="font-medium text-on-surface">{pathname?.startsWith("/settings") ? "Settings" : "Wishlist"}</span>
       </div>
 
       <div className="relative mx-auto w-full max-w-xl flex-1 sm:flex-none sm:basis-[430px]">
@@ -102,10 +104,10 @@ export default function HeaderBar() {
         className="flex shrink-0 items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-3 shadow-sm transition hover:shadow-card"
       >
         <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-primary to-primary-dark font-display text-sm font-bold text-white">
-          K
+          {initial}
         </span>
         <span className="hidden text-left leading-tight sm:block">
-          <span className="block text-sm font-semibold">Kita Berdua</span>
+          <span className="block text-sm font-semibold">{coupleName}</span>
           <span className="block text-[11px] text-on-surface-variant">
             Couple account
           </span>

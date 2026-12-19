@@ -4,6 +4,7 @@ import { Raleway, Rubik } from "next/font/google";
 import "./globals.css";
 import Sidebar from "@/components/Sidebar";
 import HeaderBar from "@/components/HeaderBar";
+import { getSettings } from "@/lib/settings";
 
 const raleway = Raleway({
   subsets: ["latin"],
@@ -24,7 +25,8 @@ export const metadata: Metadata = {
   description: "Daftar tempat yang mau dikunjungi bareng pasangan.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const settings = await getSettings();
   return (
     <html lang="id" className={`${raleway.variable} ${rubik.variable}`}>
       <body>
@@ -32,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Sidebar />
           <div className="min-w-0 flex-1">
             <Suspense fallback={null}>
-              <HeaderBar />
+              <HeaderBar coupleName={settings.coupleName} />
             </Suspense>
             <main className="px-5 pb-10 pt-2 lg:px-8">{children}</main>
           </div>
