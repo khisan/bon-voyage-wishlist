@@ -55,6 +55,26 @@ const NAV = [
     ),
   },
   {
+    label: "Catur Berdua",
+    href: "/catur",
+    icon: (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M4 18h16M5 18l-1-8 4.5 3L12 6l3.5 7L20 10l-1 8" />
+        <path d="M12 6V4" />
+        <circle cx="12" cy="3" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    ),
+  },
+  {
     label: "Settings",
     href: "/settings",
     icon: (

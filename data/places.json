@@ -814,5 +814,37 @@
     "id": "orchid-forest-cikole-mxty2upq",
     "urutan": 481110,
     "createdAt": "2026-12-19T04:56:26.366Z"
+  },
+  {
+    "nama": "Kebun Raya Purwodadi",
+    "kota": "Puwodadi",
+    "negara": "Indonesia",
+    "lat": -7.797655,
+    "lng": 112.734696,
+    "mapsUrl": "https://maps.app.goo.gl/oWj21nxvk3P5BWTr8",
+    "pengusul": "Khisan",
+    "status": "wishlist",
+    "rating": null,
+    "catatan": "test",
+    "fotoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Mystic_Forest_in_Kebun_Raya_Purwodadi.jpg/960px-Mystic_Forest_in_Kebun_Raya_Purwodadi.jpg",
+    "id": "kebun-raya-purwodadi-mxtziyco",
+    "urutan": 4811110,
+    "createdAt": "2026-12-19T05:36:57.192Z"
+  },
+  {
+    "nama": "Candi Jawi",
+    "kota": "Prigen",
+    "negara": "Indonesia",
+    "lat": -7.6624877,
+    "lng": 112.669879,
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Candi%20Jawi%20Prigen",
+    "pengusul": "Khisan",
+    "status": "wishlist",
+    "rating": null,
+    "catatan": "Saran AI: Candi peninggalan sejarah dengan pemandangan alam yang asri dan sejuk",
+    "fotoUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Candi_Jawi_A.JPG",
+    "id": "candi-jawi-mxtzkvem",
+    "urutan": 48111110,
+    "createdAt": "2026-12-19T05:38:26.686Z"
   }
 ]

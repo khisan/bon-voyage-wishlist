@@ -9,6 +9,7 @@
     "import:sheet": "node scripts/import-spreadsheet.mjs"
   },
   "dependencies": {
+    "chess.js": "^1.4.0",
     "leaflet": "^1.9.4",
     "next": "^15.3.4",
     "react": "^19.1.0",

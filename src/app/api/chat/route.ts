@@ -171,8 +171,8 @@ export async function POST(req: Request) {
     "3. Kamu BOLEH merekomendasikan tempat baru di luar daftar berdasarkan pengetahuan umum traveling, tetapi tandai dengan jelas sebagai 'saran baru (belum ada di wishlist)' dan jangan pernah mengklaim tempat itu sudah ada di daftar.",
     "4. Untuk saran baru, jangan mengarang rating/harga/jam operasional yang spesifik seolah pasti; beri gambaran umum atau akui bila tidak yakin.",
     "5. Boleh menyusun urutan/pilihan (mis. berdasarkan status, kota, atau pengusul) dan membandingkan pilihan dari daftar vs saran baru.",
-    "6. Jawab dalam Bahasa Indonesia yang ramah dan ringkas, seolah menyapa pengunjung maupun Khisan & Alysa.",
-    "7. Jika ada saran baru (di luar daftar), akhiri jawaban dengan tepat satu blok kode json: {\"suggestions\":[{\"nama\":\"...\",\"kota\":\"...\",\"negara\":\"...\",\"catatan\":\"...\"}]} berisi saran-saran baru itu saja. Jika tidak ada saran baru, tulis {\"suggestions\":[]}.",
+    "6. Jawab dalam Bahasa Indonesia yang ramah dan ringkas, seolah menyapa pengunjung maupun Khisan & Alya.",
+    '7. Jika ada saran baru (di luar daftar), akhiri jawaban dengan tepat satu blok kode json: {"suggestions":[{"nama":"...","kota":"...","negara":"...","catatan":"..."}]} berisi saran-saran baru itu saja. Jika tidak ada saran baru, tulis {"suggestions":[]}.',
     "",
     "Data daftar tempat:",
     catalog || "(daftar masih kosong)",
@@ -214,7 +214,12 @@ export async function POST(req: Request) {
         { status: 502, headers: jsonHeaders },
       )
     }
-    let suggestions: Array<{ nama: string; kota: string; negara: string; catatan: string }> = []
+    let suggestions: Array<{
+      nama: string
+      kota: string
+      negara: string
+      catatan: string
+    }> = []
     let visibleReply = reply
     let match = [...reply.matchAll(/```json\s*(\{[\s\S]*?\})\s*```/g)].pop() as
       | RegExpMatchArray
@@ -228,12 +233,22 @@ export async function POST(req: Request) {
         const parsed = JSON.parse(match[1]) as { suggestions?: unknown }
         if (Array.isArray(parsed.suggestions)) {
           suggestions = parsed.suggestions
-            .filter((x): x is Record<string, unknown> => !!x && typeof x === "object")
+            .filter(
+              (x): x is Record<string, unknown> => !!x && typeof x === "object",
+            )
             .map((x) => ({
-              nama: typeof x.nama === "string" ? x.nama.trim().slice(0, 120) : "",
-              kota: typeof x.kota === "string" ? x.kota.trim().slice(0, 80) : "",
-              negara: typeof x.negara === "string" ? x.negara.trim().slice(0, 80) : "",
-              catatan: typeof x.catatan === "string" ? x.catatan.trim().slice(0, 300) : "",
+              nama:
+                typeof x.nama === "string" ? x.nama.trim().slice(0, 120) : "",
+              kota:
+                typeof x.kota === "string" ? x.kota.trim().slice(0, 80) : "",
+              negara:
+                typeof x.negara === "string"
+                  ? x.negara.trim().slice(0, 80)
+                  : "",
+              catatan:
+                typeof x.catatan === "string"
+                  ? x.catatan.trim().slice(0, 300)
+                  : "",
             }))
             .filter((x) => x.nama !== "")
             .slice(0, 5)

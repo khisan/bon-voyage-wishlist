@@ -58,7 +58,9 @@ export default function HeaderBar({ coupleName = "Kita Berdua" }: { coupleName?:
             ? "Settings"
             : pathname?.startsWith("/kelola")
               ? "Kelola Tempat"
-              : "Wishlist"}
+              : pathname?.startsWith("/catur")
+                ? "Catur Berdua"
+                : "Wishlist"}
         </span>
       </div>
 
