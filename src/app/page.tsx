@@ -122,7 +122,7 @@ export default async function HomePage({
         </p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/mochi/hero-cat.png"
+          src="/images/assets/hero-cat.png"
           alt="Mochi si kucing dengan paspor"
           className="pointer-events-none absolute right-[130px] bottom-0 hidden h-[92%] w-auto object-contain object-bottom [mask-image:radial-gradient(ellipse_at_center,black_58%,transparent_80%)] md:block"
         />

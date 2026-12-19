@@ -57,7 +57,7 @@ function PromoCard() {
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/images/mochi/promo-cat.png"
+        src="/images/assets/promo-cat.png"
         alt="Mochi si kucing travel"
         className="mx-auto w-full max-w-[280px] [mask-image:linear-gradient(to_bottom,black_82%,transparent_99%)]"
       />

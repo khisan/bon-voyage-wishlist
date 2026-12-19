@@ -1,3 +1,7 @@
+"use client"
+
+import { usePathname } from "next/navigation"
+
 function FlowerLogo() {
   return (
     <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden>
@@ -20,7 +24,7 @@ function FlowerLogo() {
 const NAV = [
   {
     label: "Wishlist",
-    active: true,
+    href: "/",
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
         <path
@@ -32,7 +36,7 @@ const NAV = [
   },
   {
     label: "Settings",
-    active: false,
+    href: "/settings",
     icon: (
       <svg
         width="20"
@@ -52,6 +56,7 @@ const NAV = [
 ]
 
 export default function Sidebar() {
+  const pathname = usePathname()
   return (
     <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 p-3 lg:block">
       <div className="relative flex h-full flex-col overflow-hidden rounded-[28px] bg-surface shadow-card">
@@ -64,21 +69,23 @@ export default function Sidebar() {
 
         <nav className="mt-6 space-y-1.5 px-4">
           {NAV.map((item) => {
+            const active =
+              item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href)
             const cls =
-              (item.active
+              (active
                 ? "bg-primary-light font-medium text-primary-dark"
                 : "text-on-surface-variant hover:bg-background hover:text-on-surface") +
               " flex cursor-pointer select-none items-center gap-3 rounded-full px-4 py-3 transition"
-            return item.label === "Settings" ? (
-              <a key={item.label} href="/settings" className={cls}>
+            return (
+              <a
+                key={item.label}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cls}
+              >
                 {item.icon}
                 {item.label}
               </a>
-            ) : (
-              <span key={item.label} aria-current={item.active ? "page" : undefined} className={cls}>
-                {item.icon}
-                {item.label}
-              </span>
             )
           })}
         </nav>
