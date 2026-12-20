@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 /**
@@ -69,22 +70,19 @@ export async function isCoupleUser(): Promise<boolean> {
 
 /**
  * Supabase client dengan service role key.
- * Bypass RLS, dipakai di server action untuk menulis data places ke Postgres.
- * Hanya tersedia kalau SUPABASE_SERVICE_ROLE_KEY di-set.
+ * Bypass RLS, dipakai di server action untuk menulis data places ke Postgres
+ * dan Storage. Sengaja pakai client polos (tanpa cookie sesi): client SSR akan
+ * menimpa Authorization dengan token user yang login, sehingga request gagal
+ * RLS di Storage walau key-nya service role.
  */
 export async function createServiceClient() {
-  const cookieStore = await cookies();
-  return createServerClient(
+  return createSupabaseClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL as string,
     process.env.SUPABASE_SERVICE_ROLE_KEY as string,
     {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll() {
-          // Service client tidak perlu mengatur cookie auth.
-        },
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
       },
     }
   );
