@@ -27,3 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_places_status ON public.places (status);
 -- RLS di-off karena pakai service role key (bypass RLS).
 -- Kalau ingin pakai RLS + anon key, aktifkan di sini dan atur policy.
 ALTER TABLE public.places DISABLE ROW LEVEL SECURITY;
+
+-- Berikan hak akses penuh ke tabel places (service role dan authenticated)
+GRANT ALL ON public.places TO authenticated;
+GRANT ALL ON public.places TO service_role;

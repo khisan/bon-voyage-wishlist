@@ -496,38 +496,27 @@ async function importRows(
     const rawMaps =
       hyperlinks?.get(i) ||
       cell(row, "Maps Tempat", "Maps", "Google Maps", "Link Maps")
-    const link = rawMaps
-      ? await resolveMapsLink(rawMaps)
-      : { coords: null, finalUrl: rawMaps }
-    const mapsUrl = /^https?:\/\//i.test(rawMaps)
-      ? rawMaps
+    const mapsUrl = /^https?:\/\//i.test(rawMaps ?? "")
+      ? String(rawMaps)
       : rawMaps
-        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rawMaps)}`
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(String(rawMaps))}`
         : ""
-    const coords = link.coords
-    const slugName =
-      queryTextFromMapsUrl(link.finalUrl) ||
-      queryTextFromMapsUrl(mapsUrl) ||
-      rawMaps
+    // Jangan panggil API eksternal (resolve maps, geocode, foto) saat import
+    // agar tidak melebihi batas subrequest Cloudflare Workers.
+    // Koordinat, kota, negara, dan foto bisa diisi nanti lewat form edit.
     let kota = cell(row, "Kota", "Daerah")
     let negara = cell(row, "Negara")
-    if (coords && (!kota || !negara)) {
-      const geo = await reverseGeocode(coords.lat, coords.lng)
-      if (!kota) kota = geo.kota
-      if (!negara) negara = geo.negara
-    }
     const progressRaw = cell(row, "Progress", "Status")
     const ratingRaw = cell(row, "Rating")
     const noRaw = parseInt(cell(row, "No"), 10)
-    const fotoUrl = await fetchPlacePhoto([slugName, nama])
     places.push({
       id: `${slugify(nama) || "tempat"}-${i + 1}`,
       urutan: Number.isFinite(noRaw) ? noRaw * 10 : (i + 1) * 10,
       nama,
       kota,
       negara,
-      lat: coords?.lat ?? null,
-      lng: coords?.lng ?? null,
+      lat: null,
+      lng: null,
       mapsUrl,
       pengusul: normalizePengusul(
         cell(row, "Pemilih Tempat", "Pemilih", "Pengusul"),
@@ -538,7 +527,7 @@ async function importRows(
           ? Number(ratingRaw)
           : null,
       catatan: cell(row, "Catatan"),
-      fotoUrl,
+      fotoUrl: "",
       createdAt: new Date(
         Date.now() - (rows.length - i) * 86400000,
       ).toISOString(),
