@@ -21,7 +21,8 @@ import {
 } from "./types"
 import { read as xlsxRead, utils as xlsxUtils, type WorkSheet } from "xlsx"
 import { saveCoupleName } from "./settings"
-import { isCoupleUser, isSupabaseConfigured } from "./supabase/server"
+import { createServiceClient, isCoupleUser, isSupabaseConfigured } from "./supabase/server"
+import { useSupabaseStore } from "./supabase/store"
 
 async function assertCouple(): Promise<boolean> {
   if (!isSupabaseConfigured()) return true
@@ -380,6 +381,17 @@ async function enrichInput(
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024
 
+const PHOTO_BUCKET = "place-photos"
+
+async function ensurePhotoBucketExists(
+  supabase: Awaited<ReturnType<typeof createServiceClient>>,
+): Promise<void> {
+  const { data } = await supabase.storage.listBuckets()
+  if (!data?.some((b) => b.name === PHOTO_BUCKET)) {
+    await supabase.storage.createBucket(PHOTO_BUCKET, { public: true })
+  }
+}
+
 async function saveUploadedPhoto(
   file: FormDataEntryValue | null,
   nama: string,
@@ -391,6 +403,17 @@ async function saveUploadedPhoto(
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "") || "jpg"
   const filename = `${slugify(nama) || "tempat"}-${Date.now().toString(36)}.${ext}`
+  if (useSupabaseStore()) {
+    // Produksi (Cloudflare): simpan ke Supabase Storage, bukan filesystem lokal.
+    const supabase = await createServiceClient()
+    await ensurePhotoBucketExists(supabase)
+    const { error } = await supabase.storage
+      .from(PHOTO_BUCKET)
+      .upload(filename, file, { contentType: file.type, upsert: false })
+    if (error) throw error
+    return supabase.storage.from(PHOTO_BUCKET).getPublicUrl(filename).data.publicUrl
+  }
+  // Dev lokal tanpa Supabase: tetap ke folder publik lokal.
   const dir = path.join(process.cwd(), "public", "uploads")
   await fs.mkdir(dir, { recursive: true })
   await fs.writeFile(
@@ -400,8 +423,21 @@ async function saveUploadedPhoto(
   return `/uploads/${filename}`
 }
 
-async function deleteLocalUpload(fotoUrl?: string): Promise<void> {
-  if (!fotoUrl?.startsWith("/uploads/")) return
+async function deleteStoredPhoto(fotoUrl?: string): Promise<void> {
+  if (!fotoUrl) return
+  const marker = `/storage/v1/object/public/${PHOTO_BUCKET}/`
+  const idx = fotoUrl.indexOf(marker)
+  if (idx >= 0 && useSupabaseStore()) {
+    try {
+      const objectPath = decodeURIComponent(fotoUrl.slice(idx + marker.length))
+      const supabase = await createServiceClient()
+      await supabase.storage.from(PHOTO_BUCKET).remove([objectPath])
+    } catch {
+      // best effort: abaikan kegagalan hapus objek lama
+    }
+    return
+  }
+  if (!fotoUrl.startsWith("/uploads/")) return
   try {
     await fs.unlink(path.join(process.cwd(), "public", fotoUrl))
   } catch {
@@ -444,7 +480,7 @@ export async function updatePlaceAction(id: string, formData: FormData) {
   const existing = (await listPlaces()).find((p) => p.id === id)
   await updatePlace(id, input)
   if (existing && existing.fotoUrl && existing.fotoUrl !== input.fotoUrl) {
-    await deleteLocalUpload(existing.fotoUrl)
+    await deleteStoredPhoto(existing.fotoUrl)
   }
   revalidatePath("/")
 }
@@ -453,7 +489,7 @@ export async function deletePlaceAction(id: string) {
   if (!(await assertCouple())) return
   const existing = (await listPlaces()).find((p) => p.id === id)
   await deletePlace(id)
-  if (existing?.fotoUrl) await deleteLocalUpload(existing.fotoUrl)
+  if (existing?.fotoUrl) await deleteStoredPhoto(existing.fotoUrl)
   revalidatePath("/")
 }
 
@@ -597,7 +633,7 @@ export async function deleteManyAction(ids: string[]) {
   const removed = places.filter((p) => ids.includes(p.id))
   await replaceAllPlaces(places.filter((p) => !ids.includes(p.id)))
   for (const p of removed) {
-    if (p.fotoUrl) await deleteLocalUpload(p.fotoUrl)
+    if (p.fotoUrl) await deleteStoredPhoto(p.fotoUrl)
   }
   revalidatePath("/", "layout")
   revalidatePath("/kelola")
@@ -608,7 +644,7 @@ export async function deleteAllAction() {
   const places = await listPlaces()
   await replaceAllPlaces([])
   for (const p of places) {
-    if (p.fotoUrl) await deleteLocalUpload(p.fotoUrl)
+    if (p.fotoUrl) await deleteStoredPhoto(p.fotoUrl)
   }
   revalidatePath("/", "layout")
   revalidatePath("/kelola")

@@ -89,8 +89,66 @@ export default function ManageList({ places }: { places: Place[] }) {
 
   const selectedPlaces = places.filter((p) => selected.includes(p.id));
 
+  function renderPagination() {
+    return (
+      <>
+        <nav
+          className="flex flex-wrap items-center justify-center gap-2"
+          aria-label="Navigasi halaman kelola"
+        >
+          <button
+            type="button"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+            className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            ← Sebelumnya
+          </button>
+          {pageNums.map((n, i) =>
+            n === "…" ? (
+              <span key={`e${i}`} className="px-1 text-on-surface-variant">
+                …
+              </span>
+            ) : n === currentPage ? (
+              <span
+                key={n}
+                aria-current="page"
+                className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm"
+              >
+                {n}
+              </span>
+            ) : (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setPage(n)}
+                className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark"
+              >
+                {n}
+              </button>
+            ),
+          )}
+          <button
+            type="button"
+            disabled={currentPage === totalPages}
+            onClick={() => setPage(currentPage + 1)}
+            className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Berikutnya →
+          </button>
+        </nav>
+        <p className="text-center text-xs text-on-surface-variant">
+          Halaman {currentPage} dari {totalPages} · {visible.length} tempat · {selected.length} dipilih
+        </p>
+      </>
+    );
+  }
+
   return (
     <div className="mt-6 space-y-6">
+      {/* Pagination atas khusus mobile */}
+      {totalPages > 1 && <div className="md:hidden">{renderPagination()}</div>}
+
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3 rounded-[24px] bg-surface p-4 shadow-card">
         <input
@@ -204,57 +262,9 @@ export default function ManageList({ places }: { places: Place[] }) {
         )}
       </section>
 
+      {/* Pagination bawah khusus desktop; di mobile pakai versi atas */}
       {totalPages > 1 && (
-        <>
-          <nav
-            className="flex flex-wrap items-center justify-center gap-2"
-            aria-label="Navigasi halaman kelola"
-          >
-            <button
-              type="button"
-              disabled={currentPage === 1}
-              onClick={() => setPage(currentPage - 1)}
-              className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              ← Sebelumnya
-            </button>
-            {pageNums.map((n, i) =>
-              n === "…" ? (
-                <span key={`e${i}`} className="px-1 text-on-surface-variant">
-                  …
-                </span>
-              ) : n === currentPage ? (
-                <span
-                  key={n}
-                  aria-current="page"
-                  className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm"
-                >
-                  {n}
-                </span>
-              ) : (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setPage(n)}
-                  className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark"
-                >
-                  {n}
-                </button>
-              ),
-            )}
-            <button
-              type="button"
-              disabled={currentPage === totalPages}
-              onClick={() => setPage(currentPage + 1)}
-              className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium shadow-sm transition hover:border-primary hover:text-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Berikutnya →
-            </button>
-          </nav>
-          <p className="text-center text-xs text-on-surface-variant">
-            Halaman {currentPage} dari {totalPages} · {visible.length} tempat · {selected.length} dipilih
-          </p>
-        </>
+        <div className="hidden md:block">{renderPagination()}</div>
       )}
 
       {/* Zona berbahaya: hapus semua */}

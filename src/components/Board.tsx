@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import dynamic from "next/dynamic"
 import { useRouter, useSearchParams } from "next/navigation"
 import type { Place } from "@/lib/types"
@@ -78,11 +78,13 @@ export default function Board({
   mapPlaces = places,
   totalItems = places.length,
   canEdit = true,
+  topPagination,
 }: {
   places: Place[]
   mapPlaces?: Place[]
   totalItems?: number
   canEdit?: boolean
+  topPagination?: ReactNode
 }) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -127,17 +129,31 @@ export default function Board({
               + Tambah Tempat
             </button>
           )}
-          <label className="flex shrink-0 items-center gap-1 text-sm text-on-surface-variant">
+          <label className="relative flex shrink-0 items-center text-sm text-on-surface-variant">
             <select
               value={sort}
               onChange={(e) => handleSort(e.target.value)}
-              className="cursor-pointer rounded-full border border-transparent bg-transparent py-2 px-4 font-medium text-on-surface outline-none transition hover:border-border focus:border-black"
+              className="cursor-pointer appearance-none rounded-full border border-border bg-surface py-2.5 pl-4 pr-9 text-sm font-medium text-on-surface shadow-sm outline-none transition hover:border-primary hover:text-primary-dark focus:border-primary focus:ring-2 focus:ring-primary/25"
               aria-label="Urutkan"
             >
               <option value="recent">Recently added</option>
               <option value="nama">Nama A–Z</option>
               <option value="rating">Rating tertinggi</option>
             </select>
+            <svg
+              className="pointer-events-none absolute right-3.5 text-on-surface-variant"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </label>
         </div>
       </div>
@@ -151,8 +167,8 @@ export default function Board({
             href={hrefFor("status", s.value)}
             className={
               status === s.value
-                ? "rounded-full bg-primary-light px-3.5 py-1.5 font-semibold text-primary-dark"
-                : "rounded-full px-3.5 py-1.5 text-on-surface-variant transition hover:bg-surface hover:text-on-surface"
+                ? "rounded-full border border-primary bg-primary-light px-3.5 py-1.5 font-semibold text-primary-dark shadow-sm"
+                : "rounded-full border border-border bg-surface px-3.5 py-1.5 text-on-surface-variant shadow-sm transition hover:border-primary hover:text-primary-dark"
             }
           >
             {s.value && (
@@ -167,6 +183,9 @@ export default function Board({
           {totalItems} tempat
         </span>
       </div>
+
+      {/* Pagination atas (hanya tampil di mobile) */}
+      {topPagination}
 
       {/* Grid kartu + panel promo (seperti desain) */}
       {places.length === 0 ? (

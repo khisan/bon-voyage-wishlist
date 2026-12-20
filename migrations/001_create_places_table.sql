@@ -11,13 +11,13 @@ CREATE TABLE IF NOT EXISTS public.places (
   negara text NOT NULL DEFAULT '',
   lat double precision,
   lng double precision,
-  mapsUrl text NOT NULL DEFAULT '',
+  "mapsUrl" text NOT NULL DEFAULT '',
   pengusul text NOT NULL DEFAULT 'Khisan',
   status text NOT NULL DEFAULT 'wishlist',
   rating double precision,
-  fotoUrl text,
+  "fotoUrl" text,
   catatan text NOT NULL DEFAULT '',
-  createdAt timestamptz NOT NULL DEFAULT now()
+  "createdAt" timestamptz NOT NULL DEFAULT now()
 );
 
 -- Index untuk urutan dan status (bisa dibantu pagination di masa depan)
