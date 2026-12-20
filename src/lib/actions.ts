@@ -386,9 +386,13 @@ const PHOTO_BUCKET = "place-photos"
 async function ensurePhotoBucketExists(
   supabase: Awaited<ReturnType<typeof createServiceClient>>,
 ): Promise<void> {
-  const { data } = await supabase.storage.listBuckets()
+  const { data, error: listError } = await supabase.storage.listBuckets()
+  if (listError) throw listError
   if (!data?.some((b) => b.name === PHOTO_BUCKET)) {
-    await supabase.storage.createBucket(PHOTO_BUCKET, { public: true })
+    const { error } = await supabase.storage.createBucket(PHOTO_BUCKET, {
+      public: true,
+    })
+    if (error && !/already exists/i.test(error.message)) throw error
   }
 }
 
@@ -407,9 +411,18 @@ async function saveUploadedPhoto(
     // Produksi (Cloudflare): simpan ke Supabase Storage, bukan filesystem lokal.
     const supabase = await createServiceClient()
     await ensurePhotoBucketExists(supabase)
-    const { error } = await supabase.storage
+    const bytes = Buffer.from(await file.arrayBuffer())
+    let { error } = await supabase.storage
       .from(PHOTO_BUCKET)
-      .upload(filename, file, { contentType: file.type, upsert: false })
+      .upload(filename, bytes, { contentType: file.type, upsert: false })
+    if (error && /bucket not found/i.test(error.message)) {
+      // Bucket belum terdaftar di storage API: buat lalu coba sekali lagi.
+      await ensurePhotoBucketExists(supabase)
+      const retry = await supabase.storage
+        .from(PHOTO_BUCKET)
+        .upload(filename, bytes, { contentType: file.type, upsert: false })
+      error = retry.error
+    }
     if (error) throw error
     return supabase.storage.from(PHOTO_BUCKET).getPublicUrl(filename).data.publicUrl
   }
