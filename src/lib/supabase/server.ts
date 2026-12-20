@@ -66,3 +66,30 @@ export async function isCoupleUser(): Promise<boolean> {
   const email = await getUserEmail();
   return Boolean(email && coupleEmails().includes(email.toLowerCase()));
 }
+
+/**
+ * Supabase client dengan service role key.
+ * Bypass RLS, dipakai di server action untuk menulis data places ke Postgres.
+ * Hanya tersedia kalau SUPABASE_SERVICE_ROLE_KEY di-set.
+ */
+export async function createServiceClient() {
+  const cookieStore = await cookies();
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL as string,
+    process.env.SUPABASE_SERVICE_ROLE_KEY as string,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll() {
+          // Service client tidak perlu mengatur cookie auth.
+        },
+      },
+    }
+  );
+}
+
+export function isServiceRoleConfigured(): boolean {
+  return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
