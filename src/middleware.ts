@@ -9,7 +9,11 @@ export async function middleware(req: NextRequest) {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) return res; // mode lokal tanpa Supabase: bebas seperti sebelumnya
+  // Dev lokal selalu bebas login (BONVOYAGE_FORCE_AUTH=1 untuk menguji login).
+  const isDevBypass =
+    process.env.NODE_ENV === "development" &&
+    process.env.BONVOYAGE_FORCE_AUTH !== "1";
+  if (!url || !anonKey || isDevBypass) return res;
 
   const supabase = createServerClient(url, anonKey, {
     cookies: {

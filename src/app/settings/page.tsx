@@ -1,4 +1,4 @@
-import { updateCoupleNameAction } from "@/lib/actions"
+import { syncSheetNowAction, updateCoupleNameAction } from "@/lib/actions"
 import ImportSpreadsheetForm from "@/components/ImportSpreadsheetForm"
 import { getSettings } from "@/lib/settings"
 import { listPlaces } from "@/lib/store"
@@ -125,6 +125,25 @@ export default async function SettingsPage() {
           otomatis menjadi koordinat, kota, dan negara. Cara terminal lama tetap
           bisa:{" "}
           <span className="font-mono">npm run import:sheet -- file.xlsx</span>
+        </p>
+
+        <h3 className="mt-7 font-display text-lg font-bold">
+          Sync dari spreadsheet (Fase 1)
+        </h3>
+        <form action={syncSheetNowAction} className="mt-3">
+          <button
+            type="submit"
+            className="rounded-full border border-primary px-5 py-2.5 text-sm font-medium text-primary-dark transition hover:bg-primary hover:text-white"
+          >
+            Sync dari Spreadsheet sekarang
+          </button>
+        </form>
+        <p className="mt-3 text-xs leading-relaxed text-on-surface-variant">
+          Menarik perubahan terbaru dari Google Sheets ke web (satu arah):
+          hanya kolom spreadsheet yang diperbarui, foto dan koordinat dari web
+          tidak ditimpa. Aktif setelah kredensial service account diisi di env
+          server; kolom terakhir sheet (opsional) <span className="font-mono">BV_ID</span>{" "}
+          dipakai sebagai kunci pencocokan baris.
         </p>
       </section>
     </div>

@@ -21,6 +21,7 @@ import {
 } from "./types"
 import { read as xlsxRead, utils as xlsxUtils, type WorkSheet } from "xlsx"
 import { saveCoupleName } from "./settings"
+import { syncSheetToPlaces } from "./sheetSync"
 import { createServiceClient, isCoupleUser, isSupabaseConfigured } from "./supabase/server"
 import { useSupabaseStore } from "./supabase/store"
 
@@ -637,6 +638,21 @@ export async function importSpreadsheetAction(formData: FormData) {
   await replaceAllPlaces(places)
   revalidatePath("/", "layout")
   revalidatePath("/settings")
+}
+
+/** Fase 1: tarik perubahan terbaru dari Spreadsheet ke web (khusus couple). */
+export async function syncSheetNowAction() {
+  if (!(await assertCouple())) return
+  try {
+    await syncSheetToPlaces()
+  } catch {
+    // Kredensial belum lengkap / Sheets API error: biarkan UI tetap tampil,
+    // percobaan berikutnya akan mencatat error lewat endpoint cron.
+    return
+  }
+  revalidatePath("/", "layout")
+  revalidatePath("/settings")
+  revalidatePath("/kelola")
 }
 
 export async function deleteManyAction(ids: string[]) {

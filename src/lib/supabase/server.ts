@@ -8,6 +8,14 @@ import { cookies } from "next/headers";
  * Kalau env belum diset, auth dianggap nonaktif (mode dev lokal semua terbuka).
  */
 export function isSupabaseConfigured(): boolean {
+  // `next dev` selalu bebas login walau env Supabase terisi (data tetap bisa
+  // ke Supabase lewat store). Set BONVOYAGE_FORCE_AUTH=1 untuk menguji login lokal.
+  if (
+    process.env.NODE_ENV === "development" &&
+    process.env.BONVOYAGE_FORCE_AUTH !== "1"
+  ) {
+    return false;
+  }
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
