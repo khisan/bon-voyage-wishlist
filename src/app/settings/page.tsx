@@ -1,5 +1,6 @@
 import { syncSheetNowAction, updateCoupleNameAction } from "@/lib/actions"
 import ImportSpreadsheetForm from "@/components/ImportSpreadsheetForm"
+import SyncSheetButton from "@/components/SyncSheetButton"
 import { getSettings } from "@/lib/settings"
 import { listPlaces } from "@/lib/store"
 import { PENGUSUL_OPTIONS, STATUS_LABEL } from "@/lib/types"
@@ -131,12 +132,7 @@ export default async function SettingsPage() {
           Sync dari spreadsheet (Fase 1)
         </h3>
         <form action={syncSheetNowAction} className="mt-3">
-          <button
-            type="submit"
-            className="rounded-full border border-primary px-5 py-2.5 text-sm font-medium text-primary-dark transition hover:bg-primary hover:text-white"
-          >
-            Sync dari Spreadsheet sekarang
-          </button>
+          <SyncSheetButton />
         </form>
         <p className="mt-3 text-xs leading-relaxed text-on-surface-variant">
           Menarik perubahan terbaru dari Google Sheets ke web (satu arah):
