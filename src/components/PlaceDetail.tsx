@@ -76,7 +76,11 @@ export default function PlaceDetail({ place, onClose, onEdit, canEdit = true }: 
           <dl className="mt-4 divide-y divide-border/70">
             <Row label="Pemilih Tempat">{place.pengusul || "—"}</Row>
             <Row label="Progress">{STATUS_LABEL[place.status]}</Row>
-            {place.catatan && <Row label="Catatan">{place.catatan}</Row>}
+            {place.catatan && (
+              <Row label="Catatan">
+                <span className="whitespace-pre-line">{place.catatan}</span>
+              </Row>
+            )}
             <Row label="Koordinat">
               {place.lat != null && place.lng != null
                 ? `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`

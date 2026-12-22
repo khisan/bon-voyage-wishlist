@@ -22,6 +22,11 @@ import {
 import { read as xlsxRead, utils as xlsxUtils, type WorkSheet } from "xlsx"
 import { saveCoupleName } from "./settings"
 import { syncSheetToPlaces } from "./sheetSync"
+import {
+  deletePlaceInSheet,
+  isSheetSyncConfigured,
+  upsertPlaceInSheet,
+} from "./sheets"
 import { createServiceClient, isCoupleUser, isSupabaseConfigured } from "./supabase/server"
 import { useSupabaseStore } from "./supabase/store"
 
@@ -473,7 +478,8 @@ export async function createPlaceAction(formData: FormData) {
     !cleared,
   )
   if (!input.nama) return
-  await createPlace(input)
+  const created = await createPlace(input)
+  await pushToSheetBestEffort(created, "upsert")
   revalidatePath("/")
 }
 
@@ -492,10 +498,11 @@ export async function updatePlaceAction(id: string, formData: FormData) {
   )
   if (!input.nama) return
   const existing = (await listPlaces()).find((p) => p.id === id)
-  await updatePlace(id, input)
+  const updated = await updatePlace(id, input)
   if (existing && existing.fotoUrl && existing.fotoUrl !== input.fotoUrl) {
     await deleteStoredPhoto(existing.fotoUrl)
   }
+  if (updated) await pushToSheetBestEffort(updated, "upsert")
   revalidatePath("/")
 }
 
@@ -504,6 +511,7 @@ export async function deletePlaceAction(id: string) {
   const existing = (await listPlaces()).find((p) => p.id === id)
   await deletePlace(id)
   if (existing?.fotoUrl) await deleteStoredPhoto(existing.fotoUrl)
+  if (existing) await pushToSheetBestEffort(existing, "delete")
   revalidatePath("/")
 }
 
@@ -640,6 +648,21 @@ export async function importSpreadsheetAction(formData: FormData) {
   revalidatePath("/settings")
 }
 
+/**
+ * Fase 2 best-effort: tulis perubahan web ke Spreadsheet.
+ * Kegagalan di sini tidak menggagalkan aksi utama (data web sudah tersimpan).
+ */
+async function pushToSheetBestEffort(place: Place, mode: "upsert" | "delete") {
+  if (!isSheetSyncConfigured()) return
+  try {
+    if (mode === "upsert") await upsertPlaceInSheet(place)
+    else await deletePlaceInSheet(place)
+  } catch (e) {
+    // Mirror ke Sheet gagal, data web tetap yang utama — tapi catat di log.
+    console.error("[sheet-push] gagal", place.id, e)
+  }
+}
+
 /** Fase 1: tarik perubahan terbaru dari Spreadsheet ke web (khusus couple). */
 export async function syncSheetNowAction() {
   if (!(await assertCouple())) return
@@ -663,6 +686,7 @@ export async function deleteManyAction(ids: string[]) {
   await replaceAllPlaces(places.filter((p) => !ids.includes(p.id)))
   for (const p of removed) {
     if (p.fotoUrl) await deleteStoredPhoto(p.fotoUrl)
+    await pushToSheetBestEffort(p, "delete")
   }
   revalidatePath("/", "layout")
   revalidatePath("/kelola")
@@ -674,6 +698,7 @@ export async function deleteAllAction() {
   await replaceAllPlaces([])
   for (const p of places) {
     if (p.fotoUrl) await deleteStoredPhoto(p.fotoUrl)
+    await pushToSheetBestEffort(p, "delete")
   }
   revalidatePath("/", "layout")
   revalidatePath("/kelola")
@@ -715,11 +740,12 @@ export async function createPlaceFromSuggestion(input: {
     pengusul: "Khisan",
     status: "wishlist",
     rating: null,
-    catatan: catatanIn ? `Saran AI: ${catatanIn}` : "Saran AI",
+    catatan: catatanIn ? `Saran AI:\n${catatanIn}` : "Saran AI",
     fotoUrl: undefined,
   }
   const enriched = await enrichInput(base)
-  await createPlace(enriched)
+  const created = await createPlace(enriched)
+  await pushToSheetBestEffort(created, "upsert")
   revalidatePath("/", "layout")
   return { ok: true }
 }

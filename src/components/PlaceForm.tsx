@@ -95,9 +95,15 @@ export default function PlaceForm({ initial, onClose }: Props) {
 
   async function handleSubmit(fd: FormData) {
     setSaving(true)
+    const startedAt = Date.now()
     try {
       if (initial) await updatePlaceAction(initial.id, fd)
       else await createPlaceAction(fd)
+      // Spinner selalu terlihat minimal sebentar, walau backend selesai cepat.
+      const elapsed = Date.now() - startedAt
+      if (elapsed < 900) {
+        await new Promise((r) => setTimeout(r, 900 - elapsed))
+      }
       onClose()
       router.refresh()
     } finally {
@@ -369,15 +375,30 @@ export default function PlaceForm({ initial, onClose }: Props) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-border px-5 py-2.5 text-sm font-medium transition hover:bg-background"
+              disabled={saving}
+              className="rounded-full border border-border px-5 py-2.5 text-sm font-medium transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60"
+              aria-busy={saving}
+              className="flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
             >
+              {saving && (
+                <svg
+                  className="shrink-0 animate-spin"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden
+                >
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
+                  <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                </svg>
+              )}
               {saving
                 ? "Menyimpan…"
                 : initial

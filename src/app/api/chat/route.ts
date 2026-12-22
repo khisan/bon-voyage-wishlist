@@ -49,7 +49,7 @@ const TOPIC_WORDS = [
   "di mana",
 ]
 
-function isOnTopic(text: string, places: Place[]): boolean {
+function textIsOnTopic(text: string, places: Place[]): boolean {
   const t = text.toLowerCase().trim()
   if (
     /^(halo|hai|hello|hi|hei|pagi|siang|malam|assalamualaikum)[!. ]*$/.test(t)
@@ -63,6 +63,31 @@ function isOnTopic(text: string, places: Place[]): boolean {
     }
   }
   return [...tokens].some((tok) => t.includes(tok))
+}
+
+/** Jawaban pendek yang melanjutkan percakapan, mis. "iya", "boleh dong", "gas". */
+const AFFIRMATION_RE =
+  /^(iya|iyaa|ya|boleh|gas|mau|silakan|oke|ok|yes|yoi|lanjut|terus|coba|buatkan|kasih|jelaskan|detailnya)([!. ]+(dong|ya|kak|mbak|mas))?[!. ]*$/
+
+function isOnTopic(
+  text: string,
+  places: Place[],
+  // history diakhiri pesan user terakhir; konteks = pesan-pesan sebelumnya.
+  priorMessages: Array<{ role: string; content: string }>,
+): boolean {
+  if (textIsOnTopic(text, places)) return true
+  if (priorMessages.length === 0) return false
+  const t = text.toLowerCase().trim()
+  // "iya"/"boleh"/"gas" setelah AI bertanya sesuatu = lanjutkan percakapan.
+  if (AFFIRMATION_RE.test(t)) return true
+  // Follow-up pendek yang merujuk konteks sebelumnya, mis. "yang di Bandung dong".
+  const wordCount = t.split(/\s+/).filter(Boolean).length
+  if (wordCount <= 6) {
+    return priorMessages
+      .slice(-2)
+      .some((m) => textIsOnTopic(m.content, places))
+  }
+  return false
 }
 
 function clientIp(req: Request): string {
@@ -132,7 +157,7 @@ export async function POST(req: Request) {
 
   const places = await listPlaces()
 
-  if (!isOnTopic(lastUser.content, places)) {
+  if (!isOnTopic(lastUser.content, places, history.slice(0, -1))) {
     return Response.json(
       {
         reply:
