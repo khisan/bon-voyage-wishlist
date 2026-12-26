@@ -49,11 +49,9 @@ const ITEMS = [
 export default function MobileNav({
   isCouple = true,
   authConfigured = false,
-  userEmail = null,
 }: {
   isCouple?: boolean;
   authConfigured?: boolean;
-  userEmail?: string | null;
 }) {
   const pathname = usePathname();
   const isActive = (href: string) =>
@@ -91,35 +89,6 @@ export default function MobileNav({
           );
         })}
       </div>
-      {userEmail && (
-        <form
-          action="/auth/logout"
-          method="post"
-          className="border-t border-border px-4 py-3"
-        >
-          <button
-            type="submit"
-            className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-on-surface-variant transition hover:bg-background hover:text-on-surface"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-            >
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <path d="m16 17 5-5-5-5" />
-              <path d="M21 12H9" />
-            </svg>
-            Log out
-          </button>
-        </form>
-      )}
     </nav>
   );
 }

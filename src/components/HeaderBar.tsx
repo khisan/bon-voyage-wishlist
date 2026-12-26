@@ -37,8 +37,8 @@ export default function HeaderBar({
   }, [q])
 
   return (
-    <header className="flex items-center gap-4 px-5 pb-2 pt-5 lg:px-8">
-      <div className="flex items-center gap-2 text-sm text-on-surface-variant">
+    <header className="flex flex-wrap items-center gap-4 px-5 pb-2 pt-5 lg:px-8">
+      <div className="mr-auto flex items-center gap-2 text-sm text-on-surface-variant lg:mr-0">
         <span className="lg:hidden">
           <svg
             width="26"
@@ -73,7 +73,7 @@ export default function HeaderBar({
       </div>
 
       {pathname === "/" && (
-        <div className="relative mx-auto min-w-0 w-full max-w-xl flex-1 sm:flex-none sm:basis-[430px]">
+        <div className="relative order-3 min-w-0 basis-full w-full max-w-xl flex-1 lg:order-none lg:mx-auto lg:flex-none lg:basis-[430px]">
           <svg
             className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant"
             width="18"
@@ -134,7 +134,7 @@ export default function HeaderBar({
           </span>
         </a>
       ) : (
-        <>
+        <div className="ml-auto flex items-center gap-3">
           {userEmail && (
             <form action="/auth/logout" method="post">
               <button
@@ -162,7 +162,7 @@ export default function HeaderBar({
           )}
           <button
             type="button"
-            className={`flex shrink-0 items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-3 shadow-sm transition hover:shadow-card ${pathname === "/" ? "" : "ml-auto"}`}
+            className="flex shrink-0 items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-3 shadow-sm transition hover:shadow-card"
           >
             <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-primary to-primary-dark font-display text-sm font-bold text-white">
               {initial}
@@ -174,7 +174,7 @@ export default function HeaderBar({
               </span>
             </span>
           </button>
-        </>
+        </div>
       )}
     </header>
   )
