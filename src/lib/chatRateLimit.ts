@@ -4,7 +4,8 @@ import path from "path";
 
 /**
  * Rate-limit chat AI per IP (hash) per hari UTC, disimpan lokal di data/chat-usage.json.
- * Fase deploy: pindahkan ke tabel database (Supabase) - antarmukanya sama.
+ * Di runtime tanpa filesystem (Cloudflare Workers) penyimpanannya turun ke
+ * memori proses agar request chat tidak gagal total.
  */
 interface Usage {
   day: string;
@@ -20,19 +21,31 @@ const FILE = path.join(process.cwd(), "data", "chat-usage.json");
 
 let queue: Promise<unknown> = Promise.resolve();
 
+// Cadangan di memori proses: di Cloudflare Workers filesystem tidak bisa
+// ditulis, jadi tanpa ini save() selalu throw dan chat mati total di prod.
+let memoryStore: Store = {};
+
 async function load(): Promise<Store> {
   try {
-    return JSON.parse(await fs.readFile(FILE, "utf-8")) as Store;
+    memoryStore = JSON.parse(await fs.readFile(FILE, "utf-8")) as Store;
+    return memoryStore;
   } catch {
-    return {};
+    return memoryStore;
   }
 }
 
 async function save(store: Store): Promise<void> {
-  const tmp = `${FILE}.${process.pid}.tmp`;
-  await fs.mkdir(path.dirname(FILE), { recursive: true });
-  await fs.writeFile(tmp, JSON.stringify(store, null, 2) + "\n", "utf-8");
-  await fs.rename(tmp, FILE);
+  memoryStore = store;
+  try {
+    const tmp = `${FILE}.${process.pid}.tmp`;
+    await fs.mkdir(path.dirname(FILE), { recursive: true });
+    await fs.writeFile(tmp, JSON.stringify(store, null, 2) + "\n", "utf-8");
+    await fs.rename(tmp, FILE);
+  } catch (e) {
+    // Filesystem tidak tersedia (mis. Cloudflare Workers): hitungan tetap
+    // berlaku dari memori proses, jangan gagalkan request chat.
+    console.error("[chat-rate-limit] simpan ke file gagal, pakai memori", e);
+  }
 }
 
 export type RateDecision =
